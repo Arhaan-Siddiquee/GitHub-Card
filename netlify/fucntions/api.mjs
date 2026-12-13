@@ -27,8 +27,8 @@ const lc = u =>
     body: JSON.stringify({ query: 'query($u:String!){matchedUser(username:$u){submitStatsGlobal{acSubmissionNum{difficulty count}}}}', variables: { u } })
   }).then(r => r.json()).then(j => Object.fromEntries(j.data.matchedUser.submitStatsGlobal.acSubmissionNum.map(d => [d.difficulty, d.count])));
 
-module.exports = async (req, res) => {
-  const q = new URL(req.url, 'http://x').searchParams;
+export default async req => {
+  const q = new URL(req.url).searchParams;
   const u = q.get('user'), l = q.get('lc'), th = q.get('theme'), ac = q.get('accent');
   const show = (q.get('show') || 'commits,solved').split(',');
   const x = /^[0-9a-f]{3,6}$/i.test(ac || '') ? '#' + ac : '';
@@ -42,12 +42,10 @@ module.exports = async (req, res) => {
   const v = { commits: c, solved: k && k.All, hard: k && k.Hard };
   const rows = show.filter((s, i) => show.indexOf(s) == i && typeof v[s] == 'number').map(s => [s, v[s]]);
 
-  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
-  if (!rows.length) {
-    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
-    return res.end(svg(40, '<text x="4" y="24" class="m">unavailable</text>', style));
-  }
-  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400');
+  const h = { 'Content-Type': 'image/svg+xml; charset=utf-8' };
+  if (!rows.length)
+    return new Response(svg(40, '<text x="4" y="24" class="m">unavailable</text>', style),
+      { headers: { ...h, 'Cache-Control': 'public, max-age=60, s-maxage=300' } });
 
   const n = rows.length, w = 7.2;
   let b = `<text x="4" y="14" class="m">~/${E(u)}</text>`;
@@ -56,5 +54,8 @@ module.exports = async (req, res) => {
     b += `<text x="4" y="${y}" class="m">${s}</text><line class="l" x1="${4 + s.length * w + 6}" x2="${276 - t.length * w - 6}" y1="${y - 3}" y2="${y - 3}" stroke-dasharray="1 4"/><text x="276" y="${y}" class="a" text-anchor="end" font-weight="bold">${t}</text>`;
   });
   b += `<rect class="a c" x="4" y="${28 + 22 * n}" width="7" height="12"/>`;
-  res.end(svg(40 + 22 * n, b, style));
+  return new Response(svg(40 + 22 * n, b, style),
+    { headers: { ...h, 'Cache-Control': 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400' } });
 };
+
+export const config = { path: '/api' };
