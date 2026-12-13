@@ -47,14 +47,17 @@ export default async req => {
     return new Response(svg(40, '<text x="4" y="24" class="m">unavailable</text>', style),
       { headers: { ...h, 'Cache-Control': 'public, max-age=60, s-maxage=300' } });
 
-  const n = rows.length, w = 7.2;
-  let b = `<text x="4" y="14" class="m">~/${E(u)}</text>`;
-  rows.forEach(([s, val], i) => {
-    const y = 38 + 22 * i, t = val.toLocaleString('en-US');
+  const w = 7.2, src = s => s == 'commits' ? 'github' : 'leetcode';
+  const multi = new Set(rows.map(r => src(r[0]))).size > 1;
+  let y = 14, last, b = `<text x="4" y="14" class="m">~/${E(u)}</text>`;
+  rows.forEach(([s, val]) => {
+    if (multi && src(s) != last) { y += 26; b += `<text x="4" y="${y}" class="t"># ${src(s)}</text>`; }
+    last = src(s); y += 22;
+    const t = val.toLocaleString('en-US');
     b += `<text x="4" y="${y}" class="m">${s}</text><line class="l" x1="${4 + s.length * w + 6}" x2="${276 - t.length * w - 6}" y1="${y - 3}" y2="${y - 3}" stroke-dasharray="1 4"/><text x="276" y="${y}" class="a" text-anchor="end" font-weight="bold">${t}</text>`;
   });
-  b += `<rect class="a c" x="4" y="${28 + 22 * n}" width="7" height="12"/>`;
-  return new Response(svg(40 + 22 * n, b, style),
+  b += `<rect class="a c" x="4" y="${y + 12}" width="7" height="12"/>`;
+  return new Response(svg(y + 24, b, style),
     { headers: { ...h, 'Cache-Control': 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400' } });
 };
 
