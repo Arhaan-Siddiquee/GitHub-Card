@@ -12,7 +12,7 @@ const P = {
 const css = ([t, m, a, g, d, b], x) =>
   `.t{fill:${t}}.m{fill:${m}}.a{fill:${x || a}}.b{fill:${b}}.g{fill:${g};stroke:${d}}.d{stroke:${d};fill:none}.r{stroke:${m};fill:none;opacity:.6}.l{stroke:${m}}`;
 const svg = (w, h, body, style, ff = MONO, fs = 13) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${ff}" font-size="${fs}"><style>${style}.c{animation:k 1s steps(1) infinite}@keyframes k{50%{opacity:0}}</style>${body}</svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${ff}" font-size="${fs}"><style>${style}.c{animation:k 1s steps(1) infinite}@keyframes k{50%{opacity:0}}@keyframes f{50%{transform:translateY(-5px)}}@keyframes w{50%{opacity:.15}}@keyframes p{50%{opacity:.4}}@keyframes o{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>${body}</svg>`;
 const T = (x, y, c, t, e = '') => `<text class="${c}" x="${x}" y="${y}" ${e}>${E(t)}</text>`;
 const wrap = (s, n) => {
   const o = []; let l = '';
@@ -49,7 +49,7 @@ async function commits(u) {
 }
 
 const repos = u => gh(
-  'query($u:String!){user(login:$u){pinnedItems(first:6,types:REPOSITORY){nodes{...on Repository{name primaryLanguage{color}}}}repositories(privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,first:100){totalCount nodes{languages(first:3,orderBy:{field:SIZE,direction:DESC}){edges{size node{name color}}}}}}}',
+  'query($u:String!){user(login:$u){pinnedItems(first:6,types:REPOSITORY){nodes{...on Repository{name primaryLanguage{color}}}}repositories(privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,first:100,orderBy:{field:PUSHED_AT,direction:DESC}){totalCount nodes{languages(first:3,orderBy:{field:SIZE,direction:DESC}){edges{size node{name color}}}}}}}',
   { u }).then(d => d.user);
 
 const lc = u =>
@@ -96,21 +96,24 @@ function profile(u, c, k, g, style) {
   return svg(W, H, o, style);
 }
 
-function galaxy(u, c, d, style) {
-  const W = 800, H = 400, cx = 545, cy = 200, r = rng(u);
-  let o = `<rect class="g" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="22"/>`;
+function galaxy(u, c, d, k, style) {
+  const W = 440, H = 440, cx = 220, cy = 180, r = rng(u);
   const pal = ['#58a6ff', '#8b9eff', '#e3b341', '#7d8590'];
-  for (let i = 0; i < 160; i++) {
-    const a = r() * 6.283, s = Math.pow(r(), .7) * 185;
-    o += `<circle cx="${(cx + Math.cos(a) * s * 1.2).toFixed(1)}" cy="${(cy + Math.sin(a) * s * .8).toFixed(1)}" r="${(.6 + r() * 1.2).toFixed(1)}" fill="${pal[i % 4]}" opacity="${(.25 + r() * .5).toFixed(2)}"/>`;
+  let dust = '';
+  for (let i = 0; i < 130; i++) {
+    const a = r() * 6.283, s = Math.pow(r(), .7) * 175;
+    const tw = i % 3 ? '' : ` style="animation:w ${(2 + r() * 3).toFixed(1)}s ease-in-out ${(-r() * 4).toFixed(1)}s infinite"`;
+    dust += `<circle cx="${(cx + Math.cos(a) * s).toFixed(1)}" cy="${(cy + Math.sin(a) * s).toFixed(1)}" r="${(.6 + r() * 1.2).toFixed(1)}" fill="${pal[i % 4]}" opacity="${(.25 + r() * .5).toFixed(2)}"${tw}/>`;
   }
-  o += `<ellipse cx="${cx}" cy="${cy}" rx="38" ry="18" fill="#8b9eff" opacity=".14"/><circle class="t" cx="${cx}" cy="${cy}" r="4"/>`;
+  let o = `<g style="transform-origin:${cx}px ${cy}px;animation:o 240s linear infinite">${dust}</g>` +
+    `<ellipse cx="${cx}" cy="${cy}" rx="36" ry="17" fill="#8b9eff" opacity=".16" style="animation:p 5s ease-in-out infinite"/><circle class="t" cx="${cx}" cy="${cy}" r="4"/>`;
   const N = d.pinnedItems.nodes, n = N.length;
   N.forEach((x, i) => {
     const a = -1.3 + i * 6.283 / n + (r() - .5) * .3, s = .62 + r() * .3;
-    const px = (cx + Math.cos(a) * 150 * s).toFixed(1), py = (cy + Math.sin(a) * 115 * s).toFixed(1), col = COL(x.primaryLanguage?.color);
-    o += `<circle cx="${px}" cy="${py}" r="16" fill="${col}" opacity=".16"/><circle cx="${px}" cy="${py}" r="7" fill="${col}"/><circle cx="${px}" cy="${py}" r="2.6" fill="#fff" opacity=".9"/>` +
-      T(px, +py + 32, 't', x.name, 'text-anchor="middle" font-size="12" font-weight="500"');
+    const px = (cx + Math.cos(a) * 140 * s).toFixed(1), py = (cy + Math.sin(a) * 125 * s).toFixed(1), col = COL(x.primaryLanguage?.color);
+    o += `<g style="animation:f ${(4 + r() * 3).toFixed(1)}s ease-in-out ${(-r() * 5).toFixed(1)}s infinite">` +
+      `<circle cx="${px}" cy="${py}" r="16" fill="${col}" opacity=".16"/><circle cx="${px}" cy="${py}" r="7" fill="${col}"/><circle cx="${px}" cy="${py}" r="2.6" fill="#fff" opacity=".9"/>` +
+      T(px, +py + 32, 't', x.name, 'text-anchor="middle" font-size="12" font-weight="500"') + '</g>';
   });
   const lang = {};
   d.repositories.nodes.forEach(nd => nd.languages.edges.forEach(e => {
@@ -118,12 +121,13 @@ function galaxy(u, c, d, style) {
     q.s += e.size;
   }));
   const tot = Object.values(lang).reduce((s, v) => s + v.s, 0) || 1;
-  o += T(44, 122, 'b', `${c.toLocaleString('en-US')} commits · ${d.repositories.totalCount} repositories`, 'font-size="16" font-weight="600"') +
-    T(44, 184, 'b', 'Languages', 'font-size="12" font-weight="700" letter-spacing="1"');
-  Object.entries(lang).sort((a, b) => b[1].s - a[1].s).slice(0, 4).forEach(([nm, v], i) => {
-    const y = 214 + i * 28;
-    o += `<circle cx="50" cy="${y - 4}" r="5" fill="${COL(v.c)}"/>` + T(66, y, 't', nm, 'font-weight="600"') +
-      T(250, y, 'm', Math.round(v.s / tot * 100) + '%', 'text-anchor="end"');
+  const parts = [`${c.toLocaleString('en-US')} commits`, `${d.repositories.totalCount} repositories`];
+  if (k) parts.push(`${k.All} solved`);
+  o += T(cx, 384, 'b', parts.join(' · '), 'text-anchor="middle" font-size="14" font-weight="600"');
+  const L = Object.entries(lang).sort((a, b) => b[1].s - a[1].s).slice(0, 4), x0 = (W - L.length * 108) / 2;
+  L.forEach(([nm, v], i) => {
+    const x = x0 + i * 108;
+    o += `<circle cx="${x + 4}" cy="412" r="4" fill="${COL(v.c)}"/><text class="t" x="${x + 14}" y="416" font-size="11" font-weight="600">${E(nm.slice(0, 11))} <tspan class="m" font-weight="400">${Math.round(v.s / tot * 100)}%</tspan></text>`;
   });
   return svg(W, H, o, style, SANS);
 }
@@ -145,7 +149,7 @@ export default async req => {
     card == 'galaxy' ? repos(u).catch(() => null) : null
   ]);
 
-  const out = card == 'galaxy' ? (c != null && d ? galaxy(u, c, d, style) : null)
+  const out = card == 'galaxy' ? (c != null && d ? galaxy(u, c, d, k, style) : null)
     : (c != null || k ? profile(u, c, k, g, style) : null);
   if (!out) return err('unavailable');
   return new Response(out, { headers: { ...h, 'Cache-Control': 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400' } });
