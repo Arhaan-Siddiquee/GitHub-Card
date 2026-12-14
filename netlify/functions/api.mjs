@@ -1,8 +1,36 @@
+// GET /api?user=&lc=&card=profile|galaxy&theme=auto|dark|light&accent=hex
+// profile text params: bio, stack, lately, note, foot
 const R = /^[\w-]{1,39}$/;
-const E = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const P = { dark: ['#c9d1d9', '#6e7681', '#7ee787'], light: ['#24292f', '#8c959f', '#1a7f37'] };
-const css = ([t, m, a], x) => `.t{fill:${t}}.m{fill:${m}}.a{fill:${x || a}}.l{stroke:${m}}`;
-const svg = (h, body, style) => `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="${h}" viewBox="0 0 280 ${h}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12"><style>${style}.c{animation:b 1s steps(1) infinite}@keyframes b{50%{opacity:0}}</style>${body}</svg>`;
+const E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const COL = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#58a6ff';
+const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+const SANS = 'ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+const P = {
+  dark: ['#e6edf3', '#7d8590', '#7ee787', '#0d1117', '#2a313c', '#8b9eff'],
+  light: ['#1f2328', '#656d76', '#1a7f37', '#f6f8fa', '#d0d7de', '#4f5fd1']
+};
+const css = ([t, m, a, g, d, b], x) =>
+  `.t{fill:${t}}.m{fill:${m}}.a{fill:${x || a}}.b{fill:${b}}.g{fill:${g};stroke:${d}}.d{stroke:${d};fill:none}.r{stroke:${m};fill:none;opacity:.6}.l{stroke:${m}}`;
+const svg = (w, h, body, style, ff = MONO, fs = 13) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${ff}" font-size="${fs}"><style>${style}.c{animation:k 1s steps(1) infinite}@keyframes k{50%{opacity:0}}</style>${body}</svg>`;
+const T = (x, y, c, t, e = '') => `<text class="${c}" x="${x}" y="${y}" ${e}>${E(t)}</text>`;
+const wrap = (s, n) => {
+  const o = []; let l = '';
+  for (const w of String(s).trim().split(/\s+/)) {
+    if (l && (l + ' ' + w).length > n) { o.push(l); l = w; } else l = l ? l + ' ' + w : w;
+  }
+  if (l) o.push(l);
+  return o;
+};
+const rng = s => {
+  let a = [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
 
 const gh = (query, variables) =>
   fetch('https://api.github.com/graphql', {
@@ -20,6 +48,10 @@ async function commits(u) {
   return d.reduce((s, r) => { const c = r.user.contributionsCollection; return s + c.totalCommitContributions + c.restrictedContributionsCount; }, 0);
 }
 
+const repos = u => gh(
+  'query($u:String!){user(login:$u){pinnedItems(first:6,types:REPOSITORY){nodes{...on Repository{name primaryLanguage{color}}}}repositories(privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,first:100){totalCount nodes{languages(first:3,orderBy:{field:SIZE,direction:DESC}){edges{size node{name color}}}}}}}',
+  { u }).then(d => d.user);
+
 const lc = u =>
   fetch('https://leetcode.com/graphql', {
     method: 'POST',
@@ -27,38 +59,99 @@ const lc = u =>
     body: JSON.stringify({ query: 'query($u:String!){matchedUser(username:$u){submitStatsGlobal{acSubmissionNum{difficulty count}}}}', variables: { u } })
   }).then(r => r.json()).then(j => Object.fromEntries(j.data.matchedUser.submitStatsGlobal.acSubmissionNum.map(d => [d.difficulty, d.count])));
 
+function profile(u, c, k, g, style) {
+  const W = 800; let y = 112, o = '';
+  const bio = g('bio') ? wrap(g('bio'), 38) : [];
+  bio.forEach((t, i) => o += T(44, y + i * 21, 't', t));
+  y += bio.length * 21 + (bio.length ? 12 : 0);
+  [['stack', g('stack').replace(/\s*,\s*/g, ' · ')], ['lately', g('lately')], ['note', g('note')]].forEach(([a, b]) => {
+    if (!b) return;
+    const w = wrap(b, 30);
+    o += T(44, y, 'm', a);
+    w.forEach((t, i) => o += T(120, y + i * 21, 't', t));
+    y += w.length * 21 + 12;
+  });
+  const rows = [];
+  if (c != null) rows.push(['github', [['commits', c]]]);
+  if (k) rows.push(['leetcode', [['solved', k.All], ['hard', k.Hard ?? 0]]]);
+  let ry = 112;
+  rows.forEach(([h, items]) => {
+    o += T(430, ry, 't', h, 'font-weight="700"'); ry += 26;
+    items.forEach(([a, v]) => {
+      o += T(446, ry, 'm', a) +
+        `<line class="l" x1="${446 + a.length * 7.8 + 10}" y1="${ry - 4}" x2="${732 - String(v).length * 7.8}" y2="${ry - 4}" stroke-dasharray="1 5" stroke-linecap="round" opacity=".5"/>` +
+        T(756, ry, 'a', v, 'text-anchor="end" font-weight="700"');
+      ry += 24;
+    });
+    ry += 16;
+  });
+  const H = Math.max(y, ry, 200) + 70, head = `~/${u}`;
+  o = `<rect class="g" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="16"/>` +
+    `<path class="r" d="M14 28V14H28M${W - 28} 14H${W - 14}V28M14 ${H - 28}V${H - 14}H28M${W - 28} ${H - 14}H${W - 14}V${H - 28}"/>` +
+    T(44, 58, 't', head, 'font-size="20" font-weight="700"') +
+    `<rect class="a c" x="${44 + head.length * 12 + 4}" y="43" width="10" height="20"/>` +
+    T(430, 58, 'm', '[ activity ]', 'font-size="15" font-weight="700"') +
+    `<line class="d" x1="44" y1="78" x2="392" y2="78"/><line class="d" x1="430" y1="78" x2="756" y2="78"/>` +
+    o + (g('foot') ? T(756, H - 28, 'm', g('foot'), 'text-anchor="end" font-size="11"') : '');
+  return svg(W, H, o, style);
+}
+
+function galaxy(u, c, d, style) {
+  const W = 800, H = 400, cx = 545, cy = 200, r = rng(u);
+  let o = `<rect class="g" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="22"/>`;
+  const pal = ['#58a6ff', '#8b9eff', '#e3b341', '#7d8590'];
+  for (let i = 0; i < 160; i++) {
+    const a = r() * 6.283, s = Math.pow(r(), .7) * 185;
+    o += `<circle cx="${(cx + Math.cos(a) * s * 1.2).toFixed(1)}" cy="${(cy + Math.sin(a) * s * .8).toFixed(1)}" r="${(.6 + r() * 1.2).toFixed(1)}" fill="${pal[i % 4]}" opacity="${(.25 + r() * .5).toFixed(2)}"/>`;
+  }
+  o += `<ellipse cx="${cx}" cy="${cy}" rx="38" ry="18" fill="#8b9eff" opacity=".14"/><circle class="t" cx="${cx}" cy="${cy}" r="4"/>`;
+  const N = d.pinnedItems.nodes, n = N.length;
+  N.forEach((x, i) => {
+    const a = -1.3 + i * 6.283 / n + (r() - .5) * .3, s = .62 + r() * .3;
+    const px = (cx + Math.cos(a) * 150 * s).toFixed(1), py = (cy + Math.sin(a) * 115 * s).toFixed(1), col = COL(x.primaryLanguage?.color);
+    o += `<circle cx="${px}" cy="${py}" r="16" fill="${col}" opacity=".16"/><circle cx="${px}" cy="${py}" r="7" fill="${col}"/><circle cx="${px}" cy="${py}" r="2.6" fill="#fff" opacity=".9"/>` +
+      T(px, +py + 32, 't', x.name, 'text-anchor="middle" font-size="12" font-weight="500"');
+  });
+  const lang = {};
+  d.repositories.nodes.forEach(nd => nd.languages.edges.forEach(e => {
+    const q = lang[e.node.name] || (lang[e.node.name] = { s: 0, c: e.node.color });
+    q.s += e.size;
+  }));
+  const tot = Object.values(lang).reduce((s, v) => s + v.s, 0) || 1;
+  o += T(44, 124, 't', '@' + u, 'font-size="28" font-weight="700"') +
+    T(44, 152, 'b', `${c.toLocaleString('en-US')} commits · ${d.repositories.totalCount} repositories`, 'font-size="14" font-weight="600"') +
+    T(44, 176, 'm', 'Each node is a pinned repository.', 'font-size="12"') +
+    T(44, 246, 'b', 'Languages', 'font-size="12" font-weight="700" letter-spacing="1"');
+  Object.entries(lang).sort((a, b) => b[1].s - a[1].s).slice(0, 4).forEach(([nm, v], i) => {
+    const y = 276 + i * 28;
+    o += `<circle cx="50" cy="${y - 4}" r="5" fill="${COL(v.c)}"/>` + T(66, y, 't', nm, 'font-weight="600"') +
+      T(250, y, 'm', Math.round(v.s / tot * 100) + '%', 'text-anchor="end"');
+  });
+  o += T(756, H - 24, 'm', `${n} pinned repositories`, 'text-anchor="end" font-size="11"');
+  return svg(W, H, o, style, SANS);
+}
+
 export default async req => {
-  const q = new URL(req.url).searchParams;
-  const u = q.get('user'), l = q.get('lc'), th = q.get('theme'), ac = q.get('accent');
-  const show = (q.get('show') || 'commits,solved').split(',');
-  const x = /^[0-9a-f]{3,6}$/i.test(ac || '') ? '#' + ac : '';
+  const q = new URL(req.url).searchParams, g = k => q.get(k) || '';
+  const u = g('user'), l = g('lc'), th = g('theme'), ac = g('accent'), card = g('card');
+  const x = /^[0-9a-f]{3,6}$/i.test(ac) ? '#' + ac : '';
   const style = th == 'dark' ? css(P.dark, x) : th == 'light' ? css(P.light, x)
     : css(P.light, x) + `@media(prefers-color-scheme:dark){${css(P.dark, x)}}`;
-
-  const [c, k] = await Promise.all([
-    R.test(u || '') ? commits(u).catch(() => null) : null,
-    R.test(l || '') ? lc(l).catch(() => null) : null
-  ]);
-  const v = { commits: c, solved: k && k.All, hard: k && k.Hard };
-  const rows = show.filter((s, i) => show.indexOf(s) == i && typeof v[s] == 'number').map(s => [s, v[s]]);
-
   const h = { 'Content-Type': 'image/svg+xml; charset=utf-8' };
-  if (!rows.length)
-    return new Response(svg(40, '<text x="4" y="24" class="m">unavailable</text>', style),
-      { headers: { ...h, 'Cache-Control': 'public, max-age=60, s-maxage=300' } });
+  const err = (m, ttl = 'public, max-age=60, s-maxage=300') =>
+    new Response(svg(300, 40, `<text x="10" y="24" class="m">${m}</text>`, style, MONO, 12), { headers: { ...h, 'Cache-Control': ttl } });
+  if (!R.test(u)) return err('user not found');
 
-  const w = 7.2, src = s => s == 'commits' ? 'github' : 'leetcode';
-  const multi = new Set(rows.map(r => src(r[0]))).size > 1;
-  let y = 14, last, b = `<text x="4" y="14" class="m">~/${E(u)}</text>`;
-  rows.forEach(([s, val]) => {
-    if (multi && src(s) != last) { y += 26; b += `<text x="4" y="${y}" class="t"># ${src(s)}</text>`; }
-    last = src(s); y += 22;
-    const t = val.toLocaleString('en-US');
-    b += `<text x="4" y="${y}" class="m">${s}</text><line class="l" x1="${4 + s.length * w + 6}" x2="${276 - t.length * w - 6}" y1="${y - 3}" y2="${y - 3}" stroke-dasharray="1 4"/><text x="276" y="${y}" class="a" text-anchor="end" font-weight="bold">${t}</text>`;
-  });
-  b += `<rect class="a c" x="4" y="${y + 12}" width="7" height="12"/>`;
-  return new Response(svg(y + 24, b, style),
-    { headers: { ...h, 'Cache-Control': 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400' } });
+  const [c, k, d] = await Promise.all([
+    commits(u).catch(() => null),
+    R.test(l) ? lc(l).catch(() => null) : null,
+    card == 'galaxy' ? repos(u).catch(() => null) : null
+  ]);
+
+  const out = card == 'galaxy' ? (c != null && d ? galaxy(u, c, d, style) : null)
+    : (c != null || k ? profile(u, c, k, g, style) : null);
+  if (!out) return err('unavailable');
+  return new Response(out, { headers: { ...h, 'Cache-Control': 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400' } });
 };
 
 export const config = { path: '/api' };
