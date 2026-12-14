@@ -118,16 +118,13 @@ function galaxy(u, c, d, style) {
     q.s += e.size;
   }));
   const tot = Object.values(lang).reduce((s, v) => s + v.s, 0) || 1;
-  o += T(44, 124, 't', '@' + u, 'font-size="28" font-weight="700"') +
-    T(44, 152, 'b', `${c.toLocaleString('en-US')} commits · ${d.repositories.totalCount} repositories`, 'font-size="14" font-weight="600"') +
-    T(44, 176, 'm', 'Each node is a pinned repository.', 'font-size="12"') +
-    T(44, 246, 'b', 'Languages', 'font-size="12" font-weight="700" letter-spacing="1"');
+  o += T(44, 122, 'b', `${c.toLocaleString('en-US')} commits · ${d.repositories.totalCount} repositories`, 'font-size="16" font-weight="600"') +
+    T(44, 184, 'b', 'Languages', 'font-size="12" font-weight="700" letter-spacing="1"');
   Object.entries(lang).sort((a, b) => b[1].s - a[1].s).slice(0, 4).forEach(([nm, v], i) => {
-    const y = 276 + i * 28;
+    const y = 214 + i * 28;
     o += `<circle cx="50" cy="${y - 4}" r="5" fill="${COL(v.c)}"/>` + T(66, y, 't', nm, 'font-weight="600"') +
       T(250, y, 'm', Math.round(v.s / tot * 100) + '%', 'text-anchor="end"');
   });
-  o += T(756, H - 24, 'm', `${n} pinned repositories`, 'text-anchor="end" font-size="11"');
   return svg(W, H, o, style, SANS);
 }
 
