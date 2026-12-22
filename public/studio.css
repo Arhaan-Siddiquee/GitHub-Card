@@ -17,3 +17,8 @@ dialog{max-height:90vh;overflow:auto}
 @media(max-width:550px){#livepanel{padding:10px}#livepanel select{font-size:12px}header button{padding:6px}.brand svg{display:none}}
 
 #wall{color:#a33715;display:inline-block;margin-top:10px;text-underline-offset:3px;text-decoration:underline}
+
+#planetMode{border-block:1px solid #ddd8ca;padding:14px 0;margin:10px 0}
+#export [hidden]{display:none}
+#export #open{text-decoration:underline;text-underline-offset:3px}
+#exportHint{font-size:13px;color:#645e53}

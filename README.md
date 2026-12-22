@@ -21,6 +21,14 @@ A GitHub profile editor with a self-contained animated SVG. The editor and Netli
 
 [Make an editable copy of this profile](https://gitcommitcard.netlify.app/?setup=profile&user=Arhaan-Siddiquee). Choose **Create live link** in your own browser. For an existing Orbit Press cover or a recognized legacy galaxy layout, **Copy full README** keeps the sections below the intro. Review the result before replacing the file. For other layouts the editor offers just the intro snippet.
 
+## Clickable project planets
+
+[See all six links on GitHub](public/planets.md) · [Copy the complete example](https://gitcommitcard.netlify.app/?example=planets)
+
+In the studio choose **Get card → Clickable planets · Mermaid**. Each project is a separate link to the matching repository under the loaded username. Use a public repo name and check its spelling. Copy the diagram once and keep normal links underneath. Edit the `bio` line for text and use `<br/>` for a new line. To rename a project manually, update its label and the URL and tooltip on the following `click` line.
+
+This export is a snapshot. The layout uses its own galaxy, rings and sizes. It imports the studio’s names, colors and approximate positions. Copy again after changing the design. SVG live links continue to work separately. GitHub’s web editor can keep spinning on Mermaid. Check the saved Markdown in a repository file view or use an unsent issue preview. Visitors need a GitHub client that renders Mermaid.
+
 ## Public wallpaper
 
 [Open the public reader](https://gitcommitcard.netlify.app/wall?user=Arhaan-Siddiquee). The reader shows selectable, linked Markdown over a galaxy. It refreshes from the public profile repository's root README.md. No fixed bio fields are required. Use `/wall?user=USERNAME` or `/wall?live=PUBLIC_CARD_ID` to follow saved planet settings. Never share an editor URL containing an edit key.

@@ -1,3 +1,4 @@
+import {planetEmbed} from './projects.mjs'
 import {render} from './card.mjs'
 import {read,params,owner,userOK,lcOK,repoOK,planet,limits,positions,clamp} from './model.mjs'
 import sample from './example.mjs'
@@ -263,7 +264,7 @@ function activate(){
 }
 async function startLive(){
   if(!ensure()||booting)return
-  if(live){exportCard();return}
+  if(live){$('clickable').checked=false;exportCard();return}
   $('share').disabled=$('enable').disabled=true
   try{
     status('Creating live link…')
@@ -279,8 +280,41 @@ async function startLive(){
 $('share').onclick=$('enable').onclick=startLive
 $('private').onclick=()=>{if(live)copy(live.privateURL())}
 $('retry').onclick=()=>live?.flush()
-function exportCard(){
+const planetDemo='https://github.com/Arhaan-Siddiquee/GitHub-Card/blob/main/public/planets.md'
+let exportRevision=0,template=''
+async function exportCard(example=false){
   if(!ensure())return
+  const revision=++exportRevision
+  const planets=$('clickable').checked
+  $('copy').disabled=false
+  $('open').textContent=planets?'See GitHub example ↗':'View SVG ↗'
+  $('link').hidden=planets
+  if(planets){
+    for(const id of ['flexChoice','privateBox','enable'])$(id).hidden=true
+    $('open').href=planetDemo
+    $('copy').disabled=true
+    $('feedback').textContent=''
+    $('instructions').textContent=example===true?'This complete profile includes Arhaan’s six projects, contacts and portfolio. Replace the old file once.':'Copy this block over your old intro. Keep your contact links and portfolio below it. Repository names, positions and colors come from the studio.'
+    $('exportHint').textContent='This is a Markdown snapshot. Recopy after changing the map. GitHub’s editor preview can hang on Mermaid. Open the saved file to check it.'
+    $('snippet').value=''
+    $('copy').textContent=example===true?'Copy full README':'Copy README'
+    if(!$('export').open)$('export').showModal()
+    try{
+      if(!template){
+        const response=await fetch('./planets.md',{signal:AbortSignal.timeout(12000)})
+        if(!response.ok)throw Error('Could not load the planet template.')
+        const content=await response.text()
+        if(!content.startsWith('```mermaid'))throw Error('The planet template is unavailable.')
+        template=content
+      }
+      if(revision!==exportRevision)return
+      $('snippet').value=example===true?template:planetEmbed(template,view(),source==='readme'?data.markdown:'')
+      $('copy').disabled=false
+    }catch(err){
+      if(revision===exportRevision)$('feedback').textContent=err.message
+    }
+    return
+  }
   const file=source==='readme',side=source==='side'
   $('flexChoice').hidden=!file
   const flex=file&&$('flex').checked
@@ -316,6 +350,7 @@ function exportCard(){
   $('open').href=url(c.compact)
   if(!$('export').open)$('export').showModal()
 }
+$('clickable').onchange=()=>exportCard()
 $('flex').onchange=exportCard
 $('get').onclick=exportCard
 $('close').onclick=()=>$('export').close()
@@ -355,7 +390,12 @@ async function boot(){
   sync()
   booting=false
   paint()
-  await load(true)
+  const loading=load(true)
+  if(request.get('example')==='planets'&&!editorId){
+    $('clickable').checked=true
+    exportCard(true)
+  }
+  await loading
 }
 window.addEventListener('beforeunload',e=>{
   if(live?.pending()){e.preventDefault();e.returnValue=''}
