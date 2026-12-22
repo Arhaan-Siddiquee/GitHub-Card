@@ -7,12 +7,20 @@ A GitHub profile editor with a self-contained animated SVG. The editor and Netli
 1. Enter a GitHub username and an optional LeetCode handle. Select **Load profile**.
 2. The initial map follows pinned repositories, falling back to recent public work. Select a planet or drag it. Use arrow keys for small moves and Shift + arrow for larger moves. The first change saves a fixed list of up to six names in the URL. **Use GitHub pins** restores automatic selection.
 3. Edit the bio and the language strip finish. The language strip reports the top four by bytes from the top twelve languages per repository, across up to 100 recently pushed public non-forks. The displayed percentages need not sum to 100.
-4. **Get card** provides an image URL or a responsive README snippet. **Copy edit link** restores the design. Changing a design creates a new URL. Replace your previous snippet to publish edits. Links are public. Never enter secrets.
-5. Keep social and project links in regular Markdown outside the picture. **Download SVG** saves a snapshot. The editor labels offline example data and the live API never substitutes demo statistics.
+4. Choose **README.md · text over the galaxy** to use the Markdown block in your public profile README, **native text** for a right-aligned image, or **Editor** to edit the whole image here.
+5. Click **Create live link** once and back up the **private edit link**. Only paste the public snippet from **Copy README** into GitHub. The browser remembers the last card via **Resume live card**. Use your private link on another device. Anyone holding it can edit your card. Losing both the key and the browser data means creating a new link.
+6. Reopen the live card to change it. Wait for **Saved · live**. The website updates the same image without writing to GitHub. Markdown layout changes such as switching to a right-aligned image need a different embed. GitHub may cache images.
+7. **Get card** without creating a live link exports a snapshot URL. **Download SVG** saves a local copy.
+
+## Editing in README.md
+
+For a full-width card, copy the entire snippet including the hidden `orbit:bio` comment. Update the heading, two paragraphs, up to three bullets, comma-separated stack and sign-off in that comment, then commit. The renderer reads the public `USERNAME/USERNAME` repository's root `README.md` from its default branch. If the block is missing or inaccessible, the editor's saved bio is the fallback. The comment is public. Never include private details. The text is rendered inside an SVG and is not ordinary interactive Markdown. Keep contact links below it.
+
+For native Markdown, replace only the previous picture with the right-aligned image. Your existing text and links remain normal GitHub content.
 
 ## Run
 
-Set GH_TOKEN in Netlify's server-side functions environment with read access to public GitHub data. The static site needs no build step or client token. Use Netlify Dev locally and Node 20 or newer for tests.
+Set GH_TOKEN in Netlify's server-side functions environment with read access to public GitHub data. The static site needs no build step or client token. Run `npm install` for the Netlify Blobs dependency. Live designs use a site-wide store, a public ID derived from a random 256-bit edit key, and conditional writes. Use Netlify Dev locally and Node 20 or newer for tests.
 
 ```sh
 node --test test/*.mjs

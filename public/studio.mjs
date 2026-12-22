@@ -2,31 +2,66 @@ import {render} from './card.mjs'
 import {read,params,owner,userOK,lcOK,repoOK,planet,limits,positions,clamp} from './model.mjs'
 import sample from './example.mjs'
 const $=id=>document.getElementById(id)
-const initial=new URLSearchParams(location.search)
+import {connect,recent} from './live.mjs'
+import {bioBlock} from './readme.mjs'
+const request=new URLSearchParams(location.search)
+const editorId=request.get('edit')
+let live=null,booting=true,initial=request,source='studio'
+function status(message,error=false){
+  $('syncState').textContent=message
+  $('syncState').dataset.error=String(error)
+  $('retry').hidden=!error||!live
+}
+const settings=()=>{
+  const q=params({...c,compact:false})
+  if(source!=='studio')q.set('source',source)
+  return q.toString()
+}
+const view=()=>source==='readme'&&data.readme?{...c,...data.readme}:c
+function updateSource(){
+  $('source').value=source
+  const file=source==='readme',side=source==='side'
+  const synced=file&&data.readme
+  $('explain').textContent=side?'Keep your existing Markdown. Replace only the old card image. GitHub displays the text beside it.':
+    file?(synced?'Using the orbit:bio block in your public README. Edit that block on GitHub to update the image.':
+      'Get card includes a hidden Markdown block. Edit that block in README.md to update the text over the galaxy. Keep clickable links below the image.'):
+    'Edit the Bio tab here. Your saved text appears inside the card.'
+  $('bioHelp').textContent=synced||side?'Edit your text in README.md. Switch to Editor to write it here.':file?'Set the starting text here. Your README block takes priority once published.':''
+  for(const k in limits){
+    $(k).disabled=!!synced||side
+    $(k).value=view()[k]
+  }
+  $('wide').disabled=$('narrow').disabled=side
+}
+$('source').onchange=()=>{source=$('source').value;updateSource();paint()}
 if(!userOK.test(initial.get('user')||''))initial.set('user',owner)
 let data=initial.get('user')===owner?sample:{}, c=read(initial,data),selected=0,ready=false
 let svg,previous,frame,timer
 function paint(){
-  svg=render(c,data)
+  const side=source==='side'
+  svg=render({...view(),side},data)
   const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))
   $('preview').src=url
   if(previous)URL.revokeObjectURL(previous)
   previous=url
-  $('art').classList.toggle('phone',c.compact)
+  $('art').classList.toggle('phone',c.compact&&!side)
+  $('art').classList.toggle('side',side)
   $('wide').setAttribute('aria-pressed',!c.compact)
   $('narrow').setAttribute('aria-pressed',c.compact)
   for(const [i,p] of c.planets.entries()){
     const h=$('handles').children[i]
-    h.style.left=(c.compact?(p.x-520)/560:p.x/1080)*100+'%'
-    h.style.top=(c.compact?(p.y+540)/1262:p.y/652)*100+'%'
+    h.style.left=(side||c.compact?(p.x-520)/560:p.x/1080)*100+'%'
+    h.style.top=(side?p.y/722:c.compact?(p.y+540)/1262:p.y/652)*100+'%'
     h.setAttribute('aria-label','Move '+p.name)
     const b=$('slots').children[i]
     b.lastChild.textContent=p.name
     b.firstChild.style.background='#'+p.color
   }
+  if(booting)return
+  if(live){live.update(settings());return}
   clearTimeout(paint.pending)
   if(location.protocol.startsWith('http'))paint.pending=setTimeout(()=>{
-    try{history.replaceState(null,'','?'+params(c))}catch{}
+    try{history.replaceState(null,'','?'+settings()+(c.compact?'&layout=compact':''))}catch{}
   },150)
 }
 function redraw(){
@@ -82,7 +117,7 @@ function build(){
     h.onlostpointercapture=()=>{drag=null}
     h.onpointermove=e=>{
       if(!drag||!h.hasPointerCapture(e.pointerId))return
-      const scale=(c.compact?560:1080)/$('art').getBoundingClientRect().width
+      const scale=(source==='side'||c.compact?560:1080)/$('art').getBoundingClientRect().width
       move(i,drag.x+(e.clientX-drag.cx)*scale,drag.y+(e.clientY-drag.cy)*scale)
     }
     h.onkeydown=e=>{
@@ -103,7 +138,7 @@ function sync(){
   $('lc').value=c.lc
   $('motion').checked=c.motion
   $('ink').value=+c.ink
-  for(const k in limits)$(k).value=c[k]
+  updateSource()
   $('repos').replaceChildren(...[...new Set([...(data.pins||[]),...(data.repos||[])])].map(n=>new Option(n,n)))
   build()
 }
@@ -129,10 +164,10 @@ async function load(first=false){
   $('load').disabled=true
   $('hint').textContent=''
   try{
-    const res=await fetch('/api?'+new URLSearchParams({card:'data',user,lc}),{signal:AbortSignal.timeout(12000)})
+    const res=await fetch('/api?'+new URLSearchParams({card:'data',user,lc,text:'readme'}),{signal:AbortSignal.timeout(12000)})
     const result=await res.json()
     if(!res.ok||!Array.isArray(result.repos))throw Error()
-    const next=user!==c.user||first&&!initial.has('name')&&!initial.has('bio')&&user!==owner
+    const next=user!==c.user||!live&&first&&!initial.has('name')&&!initial.has('bio')&&user!==owner
     data=result
     if(next){
       const q=first?initial:new URLSearchParams({user,lc})
@@ -197,23 +232,68 @@ $('ink').onchange=()=>{c.ink=$('ink').value==='1';redraw()}
 $('wide').onclick=()=>{c.compact=false;paint()}
 $('narrow').onclick=()=>{c.compact=true;paint()}
 const origin=location.protocol==='file:'?'https://gitcommitcard.netlify.app':location.origin
-const url=compact=>origin+'/api?'+params({...c,compact})
+function url(compact){
+  const q=live?new URLSearchParams({live:live.id}):params({...c,compact:false})
+  if(source==='side')q.set('layout','side')
+  else if(compact)q.set('layout','compact')
+  if(!live&&source==='readme')q.set('text','readme')
+  return origin+'/api?'+q
+}
 async function copy(value){
   try{await navigator.clipboard.writeText(value);notice('Copied to clipboard.')}
   catch{window.prompt('Copy this text',value)}
 }
-$('share').onclick=()=>{if(ensure())copy(origin+'/?'+params(c))}
-$('get').onclick=()=>{
+function activate(){
+  clearTimeout(paint.pending)
+  history.replaceState(null,'','/?edit='+live.id)
+  $('resume').hidden=false
+  $('resume').textContent='New draft ↗'
+  $('resume').href='/?draft=1'
+  $('share').textContent='Private link'
+  $('livehelp').textContent='Autosave is on. Save your private edit link. Changing between native and full-width layouts requires changing the embed.'
+  $('user').readOnly=true
+  status('Saved · live')
+}
+async function startLive(){
+  if(!ensure()||booting)return
+  if(live){exportCard();return}
+  $('share').disabled=$('enable').disabled=true
+  try{
+    status('Creating live link…')
+    live=await connect({query:settings()},status)
+    activate()
+    live.update(settings())
+    exportCard()
+  }catch(err){
+    status(err.message,true)
+    notice(err.message)
+  }finally{$('share').disabled=$('enable').disabled=false}
+}
+$('share').onclick=$('enable').onclick=startLive
+$('private').onclick=()=>{if(live)copy(live.privateURL())}
+$('retry').onclick=()=>live?.flush()
+function exportCard(){
   if(!ensure())return
+  const file=source==='readme',side=source==='side'
+  $('privateBox').hidden=!live
+  $('enable').hidden=!!live
   $('feedback').textContent=ready?'':'Preview only. Check the live SVG before embedding.'
+  $('instructions').textContent=side?'Replace your old card image with this tag. Keep all existing Markdown text.':
+    file?'Replace the intro and old picture with this block once. Edit the text inside the comment in README.md. Keep your clickable contact links underneath.':
+    'Paste this picture into your profile README. Keep clickable contacts underneath.'
   const src=compact=>url(compact).replaceAll('&','&amp;')
-  $('snippet').value=`<picture>
+  const image=`<picture>
   <source media="(max-width: 700px)" srcset="${src(true)}">
   <img width="100%" alt="${c.user} — GitHub profile and projects" src="${src(false)}">
 </picture>`
+  $('snippet').value=side?`<img align="right" width="410" alt="${c.user} projects and languages" src="${src(false)}">`:
+    (file?bioBlock(view())+'\n\n':'')+image
+  $('exportHint').textContent=live?'Public URL stays the same. GitHub may cache the image. Only share public information.':
+    'This is a snapshot link. Create a live link before copying to enable autosave.'
   $('open').href=url(c.compact)
-  $('export').showModal()
+  if(!$('export').open)$('export').showModal()
 }
+$('get').onclick=exportCard
 $('close').onclick=()=>$('export').close()
 $('copy').onclick=()=>copy($('snippet').value)
 $('link').onclick=()=>copy(url(c.compact))
@@ -222,5 +302,35 @@ $('save').onclick=()=>{
   const a=document.createElement('a')
   a.href=previous;a.download=c.user+'-profile.svg';a.click()
 }
-sync()
-load(true)
+async function boot(){
+  if(editorId){
+    const key=new URLSearchParams(location.hash.slice(1)).get('key')
+    history.replaceState(null,'',location.pathname+location.search)
+    try{
+      live=await connect({id:editorId,key},status)
+      initial=new URLSearchParams(live.query)
+      data=initial.get('user')===owner?sample:{}
+      c=read(initial,data)
+      activate()
+    }catch(err){
+      status(err.message,true)
+      $('livehelp').textContent='This draft is disconnected. Reload with your private link to edit the live card.'
+      history.replaceState(null,'','/?draft=1')
+    }
+  }
+  if(!live&&recent()){
+    $('resume').hidden=false
+    $('resume').href='/?edit='+encodeURIComponent(recent())
+  }
+  source=['readme','side','studio'].includes(initial.get('source'))?initial.get('source'):
+    live||initial.has('card')?'studio':'readme'
+  sync()
+  booting=false
+  paint()
+  await load(true)
+}
+window.addEventListener('beforeunload',e=>{
+  if(live?.pending()){e.preventDefault();e.returnValue=''}
+})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)live?.flush()})
+boot()

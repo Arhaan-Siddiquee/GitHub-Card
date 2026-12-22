@@ -101,13 +101,13 @@ function swatches(c,data){
   return out+'</g>'
 }
 export function render(c,data){
-  const mob=c.compact,w=mob?560:1080,h=mob?1262:652
+  const side=!!c.side, mob=c.compact||side,w=mob?560:1080,h=side?722:mob?1262:652
   const stats=[[data.commits,'commits'],[data.count,'public repos'],[data.solved,'solved']].filter(([v])=>v!=null).map(([v,label])=>Number(v).toLocaleString('en-US')+' '+label).join('   ·   ')
   const scene=`<image width="1080" height="560" preserveAspectRatio="none" xlink:href="${sky}"/>`
   const noise=Array.from({length:32},(_,i)=>`<circle cx="${(53+i*163)%1074}" cy="${(17+i*i*23)%510}" r="${i%4===0?1.65:1}" class="spark" style="animation-delay:-${i*.42}s"/>`).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Arial,Helvetica,sans-serif" fill="#f8f9ff" role="img">
     <title>${esc(c.name||c.user)} — GitHub profile</title>
-    <desc>${esc([c.bio,c.line,c.lately,c.stack,c.note,...c.planets.map(p=>p.name),stats].join(' '))}</desc>
+    <desc>${esc([...(side?[]:[c.bio,c.line,c.lately,c.stack,c.note]),...c.planets.map(p=>p.name),stats].join(' '))}</desc>
     <style>
       ${c.motion?`@keyframes rise{50%{transform:translateY(-4px)}}@keyframes shine{50%{opacity:.24}}@keyframes fall{0%,74%{opacity:0;transform:translate(0,0)}76%{opacity:1}87%,100%{opacity:0;transform:translate(-185px,94px)}}
       .float{animation:rise 7s ease-in-out infinite}.pulse,.spark{animation:shine 4.8s ease-in-out infinite}.comet{animation:fall 12s linear infinite}
@@ -120,16 +120,16 @@ export function render(c,data){
       <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#050817" stop-opacity="0"/><stop offset="1" stop-color="#050817"/></linearGradient>
     </defs>
     <rect width="100%" height="100%" fill="#050817"/>
-    <use xlink:href="#photo"/><rect width="1080" height="560" fill="url(#shade)"/>
+    ${side?'':'<use xlink:href="#photo"/><rect width="1080" height="560" fill="url(#shade)"/>'}
     ${mob?'<rect y="400" width="560" height="160" fill="url(#fade)"/>':''}
-    <g transform="translate(${mob?14:0} 0)">${intro(c)}</g>
-    <g transform="translate(${mob?'-520 540':'0 0'})">
+    <g transform="translate(${mob?14:0} 0)">${side?'':intro(c)}</g>
+    <g transform="translate(${side?'-520 0':mob?'-520 540':'0 0'})">
       ${mob?'<use xlink:href="#photo"/><rect width="1080" height="100" transform="translate(1080 100) rotate(180)" fill="url(#fade)"/>':''}
       ${noise}
       <path class="comet" opacity="0" stroke="url(#tail)" stroke-width="2" d="M975 25l92 -47"/>
       ${c.planets.map(world).join('')}
       ${text(795,525,stats,18,`text-anchor="middle" fill="#e6ebff" font-weight="500" xml:space="preserve" ${fit(stats,494,18)}`)}
     </g>
-    <g transform="translate(0 ${h-(mob?162:92)})">${swatches(c,data)}</g>
+    <g transform="translate(0 ${h-(mob?162:92)})">${swatches({...c,compact:mob},data)}</g>
   </svg>`
 }

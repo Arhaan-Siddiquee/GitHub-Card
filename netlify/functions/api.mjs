@@ -1,3 +1,5 @@
+import {parseBio} from '../../public/readme.mjs'
+import {liveStore,validId} from '../../lib/storage.mjs'
 import {read,userOK,lcOK} from '../../public/model.mjs'
 import {render} from '../../public/card.mjs'
 // GET /api?user=&lc=&card=profile|galaxy|atlas|data&theme=auto|dark|light&accent=hex
@@ -177,26 +179,58 @@ async function loadPublic(u) {
     commits:sums?.user?Object.values(sums.user).reduce((s,v)=>s+v.totalCommitContributions,0):null
   }
 }
-async function atlas(q){
+async function publicBio(u) {
+  const query=`query($u:String!){repository(owner:$u,name:$u){
+    isPrivate object(expression:"HEAD:README.md"){... on Blob{text}}
+  }}`
+  const {repository}=await gh(query,{u})
+  return repository?.isPrivate===false?parseBio(repository.object?.text):null
+}
+
+export async function liveImage(url,store) {
+  const id=url.get('live')
+  if(!validId(id))return new Response('Invalid card ID',{status:400})
+  const settings=await store.get(id,{type:'json'})
+  if(!settings)return new Response('Card not found',{status:404})
+  const q=new URLSearchParams(settings.query)
+  q.set('layout',url.get('layout')||'wide')
+  q.set('text',q.get('source')==='readme'?'readme':'')
+  return atlas(q,true)
+}
+async function atlas(q,live=false){
   const config=read(q)
   const json=q.get('card')==='data'
   const user=q.get('user')||''
   if(!userOK.test(user)||!lcOK.test(config.lc))return Response.json({error:'Check your username.'},{status:400})
-  const [data,solved]=await Promise.all([
+  const fromFile=q.get('text')==='readme' && q.get('layout')!=='side'
+  const [data,solved,source]=await Promise.all([
+    
     cached('gh:'+user.toLowerCase(),()=>loadPublic(user)).catch(()=>null),
-    config.lc?cached('lc:'+config.lc,()=>lc(config.lc)).catch(()=>null):null
+    config.lc?cached('lc:'+config.lc,()=>lc(config.lc)).catch(()=>null):null,
+    fromFile?publicBio(user).catch(()=>null):null
   ])
   const headers={'Cache-Control':data?'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400':'no-store','X-Content-Type-Options':'nosniff'}
   if(!data&&json)return Response.json({error:'Could not load this GitHub profile. Check the username or try again later.'},{headers,status:503})
+  if(live||fromFile){
+    headers['Cache-Control']='no-cache, max-age=0, must-revalidate'
+    headers['Netlify-CDN-Cache-Control']='no-store'
+  }
   const result={...data,solved:solved?.All??null}
+  if(fromFile)result.readme=source
   if(json)return Response.json(result,{headers})
   const card=read(q,result)
+  if(source)Object.assign(card,source)
+  card.side=q.get('layout')==='side'
   return new Response(render(card,result),{headers:{...headers,'Content-Type':'image/svg+xml; charset=utf-8'}})
 }
 
 export default async req => {
   const q = new URL(req.url).searchParams, g = k => q.get(k) || '';
   const u = g('user'), l = g('lc'), th = g('theme'), ac = g('accent'), card = g('card');
+  if(q.has('live')){
+    try{return await liveImage(q,await liveStore())}
+    catch{return new Response('Card storage unavailable',{status:503})}
+  }
   if (card === 'atlas' || card === 'data') return atlas(q);
   const x = /^[0-9a-f]{3,6}$/i.test(ac) ? '#' + ac : '';
   const style = th == 'dark' ? css(P.dark, x) : th == 'light' ? css(P.light, x)

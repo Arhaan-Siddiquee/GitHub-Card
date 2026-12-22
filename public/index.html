@@ -9,7 +9,7 @@
 <body>
 <header><div class="brand"><svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><circle cx="23" cy="19" r="16" fill="#e44723"/><ellipse cx="23" cy="19" rx="24" ry="6" transform="rotate(-31 23 19)" stroke="#191918" stroke-width="2.2" fill="none"/></svg>Orbit <i>Press</i></div>
 <a href="https://github.com/Arhaan-Siddiquee/GitHub-Card" target="_blank" rel="noopener">GitHub ↗</a>
-<button id="share">Copy edit link</button><button class="primary" id="get">Get card ↗</button>
+<button id="share">Create live link</button><button class="primary" id="get">Get card ↗</button>
 </header>
 <main>
 <section id="desk">
@@ -18,7 +18,19 @@
   </div>
   <div id="mount"><div id="art"><img id="preview" alt="Your GitHub card preview"><div id="handles"></div></div></div>
   <div class="row" id="caption"><span id="status" role="status">Preparing preview…</span><button id="save">Download SVG ↓</button></div>
-  <p class="help">Drag a planet to move it. Select it to change its project or finish. Arrow keys move the selected planet.</p>
+  <div id="livepanel">
+  <div class="row"><strong id="syncState" role="status">One link, every edit</strong><button hidden id="retry">Retry save</button><a id="resume" hidden>Resume live card ↗</a></div>
+  <p id="livehelp">Create a live link once to turn on autosave. Use the same image URL for future edits.</p>
+  <label>Where do you want to edit your text?
+    <select id="source">
+      <option value="readme">README.md · text over the galaxy</option>
+      <option value="side">README.md · native text beside the galaxy</option>
+      <option value="studio">Editor · text over the galaxy</option>
+    </select>
+  </label>
+  <p id="explain"></p>
+</div>
+<p class="help">Drag a planet to move it. Select it to change its project or finish. Arrow keys move the selected planet.</p>
 </section>
 <aside>
   <h1>Make it <i>yours.</i></h1>
@@ -45,7 +57,7 @@
     </section>
     <button id="add">+ Add a planet</button>
   </section>
-  <section id="profile" hidden>
+  <section id="profile" hidden><p id="bioHelp" class="help"></p>
     <label>Display name<input id="name"></label><label>Introduction<textarea id="bio" rows="3"></textarea></label>
     <label>Second paragraph<textarea id="line" rows="3"></textarea></label>
     <label>Lately <em>up to 3 lines</em><textarea id="lately" rows="4"></textarea></label>
@@ -61,10 +73,12 @@
 </aside>
 </main>
 <dialog id="export"><div class="row"><h2>Get your <i>card.</i></h2><button id="close" aria-label="Close">✕</button></div>
-<p>Paste this in your GitHub profile README. It switches layouts on small screens. Keep clickable contact links below the image.</p>
+<p id="instructions"></p>
+<div id="privateBox" hidden><button id="private">Copy private edit link</button>
+<p class="help">Back it up now. Anyone with this link can change your card. Never paste it into your README.</p></div>
 <textarea id="snippet" readonly rows="5" aria-label="README snippet"></textarea>
 <div class="actions"><button class="primary" id="copy">Copy README</button><button id="link">Copy image URL</button><a id="open" target="_blank" rel="noopener">View SVG ↗</a></div>
-<p class="help">Links include your text and settings. Only enter public information. Save the edit link to make changes later, then replace the old snippet. GitHub may cache stats.</p>
+<p id="exportHint" class="help"></p><button id="enable">Create live link</button>
 <div id="feedback" role="status"></div></dialog>
 <div id="toast" role="status"></div>
 <script type="module" src="./studio.mjs"></script>
