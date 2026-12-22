@@ -302,8 +302,8 @@ async function exportCard(example=false){
     $('open').href=planetDemo.replace('planets.md',right?'example-right.md':'fast.md')
     $('feedback').textContent=''
     const complete=!right&&(example===true||!!(source==='readme'&&setupProfile&&data.draft))
-    $('instructions').textContent=right?'Paste the block above your bio with a blank line after it, or replace just your old right-aligned picture. Keep your text and links.':complete?'This file includes your introduction, six image slots and the sections below. Review it before replacing your README.':'Replace your intro and old card with this block. Keep contacts and portfolio links below it. You can edit the bio as normal Markdown.'
-    $('exportHint').textContent='Each planet links to its repository. Keep the images together. Copy again after changing repositories or styling.'
+    $('instructions').textContent=right?'Replace the old picture with this block. Leave a blank line above and below it. Keep the six links together.':complete?'This file includes your introduction, six image slots and the sections below. Review it before replacing your README.':'Replace your intro and old card with this block. Keep contacts and portfolio links below it. You can edit the bio as normal Markdown.'
+    $('exportHint').textContent='Each planet links to its repository. Copy again after changing repositories or styling.'
     $('copy').disabled=true
     $('copy').textContent=right?'Copy galaxy':complete?'Copy full README':'Copy README'
     $('snippet').value=''
@@ -314,7 +314,7 @@ async function exportCard(example=false){
         const res=await fetch(right?'./right.md':'./fast.md',{signal:AbortSignal.timeout(8000)})
         if(!res.ok)throw Error('Could not load the example. Open GitHub example and choose Code.')
         output=await res.text()
-        if(!output.startsWith(right?'<table align="right">':'<!-- orbit:split -->'))throw Error('Example unavailable. Open GitHub example and choose Code.')
+        if(!output.startsWith(right?'<a href="https://github.com/':'<!-- orbit:split -->'))throw Error('Example unavailable. Open GitHub example and choose Code.')
       }else{
         output=right?rightPanel(view()):fastEmbed(view(),source==='readme'?data.markdown:'',live?.id)
         if(complete)output+='\n\n'+data.draft.after

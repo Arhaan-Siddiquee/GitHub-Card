@@ -25,13 +25,13 @@ A GitHub profile editor with a self-contained animated SVG. The editor and Netli
 
 [See the right panel](public/example-right.md) · [Copy just the right side](https://gitcommitcard.netlify.app/?example=right) · [See the GitHub version](public/fast.md) · [Copy or save the README](https://gitcommitcard.netlify.app/?example=fast) · [Open the full static galaxy](https://gitcommitcard.netlify.app/galaxy/)
 
-For an existing profile choose **Get card → Right side only · clickable planets**. Replace the old picture with the block in [right.md](public/right.md), with a blank line before and after it. Add `<br clear="both">` before the section that should span the full width again. The planet names and their links work without a diagram viewer.
+For an existing profile choose **Get card → Right side only · clickable planets**. Replace the old picture with the block in [right.md](public/right.md), with a blank line before and after it. The six right-aligned links form a floating galaxy with transparent edges. Keep them on one line so that the spiral stays connected. Add `<br clear="both">` before the section that should span the full width again. The planet names and their links work without a diagram viewer.
 
 For a two-column layout select **Get card → Native Markdown · clickable planets**. Copy the block into your profile README. The bio is ordinary Markdown. Leave the blank lines around it and keep each pair of images together. Each project has its own repository link. The example uses six static SVGs that share one continuous galaxy. A custom planet uses a cached image endpoint with the chosen name, size, tint and finish. The GitHub layout fixes the six hit areas in place. Export again after changing project assignments or styling.
 
 GitHub places text beside the galaxy. The optional live map link opens a script-free page with text on top of the background. It reads the published README and may take a minute to update. With a live card, the public reader can also follow saved positions. Only a public ID goes in the README. The [static edition](https://gitcommitcard.netlify.app/galaxy/) contains a snapshot of the example with its sky, stylesheet and project links in one HTML response.
 
-Run `node scripts/galaxy.mjs` after changing the example or reader styles. Run `node scripts/tiles.cjs` with Sharp installed locally only when rebuilding the six default images from the existing sky. The production functions need no image processing package.
+Run `node scripts/galaxy.mjs` after changing the example or reader styles. Run `node scripts/tiles.cjs` with Sharp installed locally only when rebuilding the default images from the existing sky. Pass `--right-only` to rebuild just the transparent galaxy. The production functions need no image processing package.
 
 ## Experimental Mermaid export
 

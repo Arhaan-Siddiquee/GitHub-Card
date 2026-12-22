@@ -3,6 +3,7 @@ import sample from './example.mjs'
 
 const site='https://gitcommitcard.netlify.app'
 const files='https://raw.githubusercontent.com/Arhaan-Siddiquee/GitHub-Card/main/public/galaxy'
+export const stripOrder=[1,0,2,5,3,4]
 export const slots=[0,1,5,2,4,3]
 export function exampleMap(){
   const config=read(new URLSearchParams(),sample)
@@ -11,10 +12,11 @@ export function exampleMap(){
   return config
 }
 const allowed=name=>repoOK.test(name)&&!/^\.{1,2}$/.test(name)
-function tileURL(p,slot){
-  const original=exampleMap().planets[slots[slot]]
-  if(p&&['name','size','style','color'].every(k=>p[k]===original[k]))return files+'/'+(slot+1)+'.svg?v=2'
+function tileURL(p,slot,strip=false){
+  const original=exampleMap().planets[(strip?stripOrder:slots)[slot]]
+  if(p&&['name','size','style','color'].every(k=>p[k]===original[k]))return files+'/'+(strip?'orbit-':'')+(slot+1)+'.svg?v='+(strip?3:2)
   const q=new URLSearchParams({slot:slot+1})
+  if(strip)q.set('strip',1)
   if(p){
     q.set('name',p.name)
     if(hex.test(p.color))q.set('color',p.color)
@@ -51,8 +53,13 @@ function tileRows(c){
 // Existing profile owners can paste just this floating panel above their Markdown.
 export function rightPanel(c){
   if(!userOK.test(c.user)||!c.planets.length||c.planets.some(p=>!allowed(p.name)))throw Error('Choose a valid project.')
-  const map=tileRows(c)
-  return '<table align="right"><tr><td width="440" align="center">'+map+'</td></tr></table>'
+  // GitHub adds 20px left padding to right-aligned images. At 49% width
+  // each image floats onto its own line throughout the profile width range.
+  return stripOrder.map((index,slot)=>{
+    const p=c.planets[index]
+    const img='<img align="right" width="49%" alt="'+(p?p.name:'')+'" src="'+tileURL(p,slot,true)+'">'
+    return p?'<a href="https://github.com/'+c.user+'/'+p.name+'">'+img+'</a>':img
+  }).join('')
 }
 export function splitNative(source){
   const file=source.trimStart().replaceAll('\r\n','\n')

@@ -82,9 +82,30 @@ test('all fixed editor element references exist',()=>{
 test('right-only export is a single aligned map with no extra page or bio',()=>{
   const panel=file('public/right.md').trim()
   assert.equal(rightPanel(c),panel)
-  assert.match(panel,/^<table align="right">/)
+  assert.doesNotMatch(panel,/<table|<td|<tr>|<br>/)
   assert.equal(panel.match(/<a href=/g).length,6)
   assert.doesNotMatch(panel,/mermaid|wall\?|netlify|cs undergrad/)
-  for(const p of c.planets)assert.ok(panel.includes('/'+p.name+'"><img align="middle" width="50%" alt="'+p.name+'"'))
+  for(const p of c.planets)assert.ok(panel.includes('/'+p.name+'"><img align="right" width="49%" alt="'+p.name+'"'))
   assert.throws(()=>rightPanel({...c,user:'invalid/name'}))
+})
+test('right-only artwork uses six separate transparent backgrounds for the linked planets',async()=>{
+  const panel=rightPanel(c)
+  let height=0
+  for(const [i,m] of [...panel.matchAll(/<img align="right" width="49%" alt="([^"]+)" src="([^"]+)"/g)].entries()){
+    const svg=file('public/galaxy/orbit-'+(i+1)+'.svg')
+    assert.ok(m[2].includes('/orbit-'+(i+1)+'.svg'))
+    assert.ok(svg.includes('>'+m[1]+'</text>'))
+    height+=Number(svg.match(/viewBox="0 0 600 (\d+)"/)[1])
+    const image=Buffer.from(svg.match(/data:image\/webp;base64,([^"]+)/)[1],'base64')
+    assert.equal(image.toString('ascii',8,12),'WEBP')
+    assert.ok(image.includes(Buffer.from('ALPH')))
+  }
+  assert.equal(height,504)
+  const custom=rightPanel({...c,user:'test',planets:[{...c.planets[0],name:'custom-one'}]})
+  const url=custom.match(/alt="custom-one" src="([^"]+)"/)[1].replaceAll('&amp;','&')
+  const res=await getTile(new Request(url))
+  const svg=await res.text()
+  assert.match(svg,/data:image\/webp;base64,/)
+  assert.match(svg,/>custom-one<\/text>/)
+  assert.equal(res.status,200)
 })
