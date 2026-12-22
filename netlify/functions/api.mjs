@@ -202,7 +202,7 @@ async function atlas(q,live=false){
   const json=q.get('card')==='data'
   const user=q.get('user')||''
   if(!userOK.test(user)||!lcOK.test(config.lc))return Response.json({error:'Check your username.'},{status:400})
-  const fromFile=q.get('text')==='readme' && q.get('layout')!=='side'
+  const fromFile=q.get('text')==='readme' && !['side','overlay'].includes(q.get('layout'))
   const [data,solved,source]=await Promise.all([
     
     cached('gh:'+user.toLowerCase(),()=>loadPublic(user)).catch(()=>null),
@@ -220,7 +220,8 @@ async function atlas(q,live=false){
   if(json)return Response.json(result,{headers})
   const card=read(q,result)
   if(source)Object.assign(card,source)
-  card.side=q.get('layout')==='side'
+  card.overlay=q.get('layout')==='overlay'
+  card.side=card.overlay||q.get('layout')==='side'
   return new Response(render(card,result),{headers:{...headers,'Content-Type':'image/svg+xml; charset=utf-8'}})
 }
 

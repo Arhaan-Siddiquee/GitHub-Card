@@ -103,7 +103,7 @@ function swatches(c,data){
 export function render(c,data){
   const side=!!c.side, mob=c.compact||side,w=mob?560:1080,h=side?722:mob?1262:652
   const stats=[[data.commits,'commits'],[data.count,'public repos'],[data.solved,'solved']].filter(([v])=>v!=null).map(([v,label])=>Number(v).toLocaleString('en-US')+' '+label).join('   ·   ')
-  const scene=`<image width="1080" height="560" preserveAspectRatio="none" xlink:href="${sky}"/>`
+  const scene=c.overlay?'':`<image width="1080" height="560" preserveAspectRatio="none" xlink:href="${sky}"/>`
   const noise=Array.from({length:32},(_,i)=>`<circle cx="${(53+i*163)%1074}" cy="${(17+i*i*23)%510}" r="${i%4===0?1.65:1}" class="spark" style="animation-delay:-${i*.42}s"/>`).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Arial,Helvetica,sans-serif" fill="#f8f9ff" role="img">
     <title>${esc(c.name||c.user)} — GitHub profile</title>
@@ -119,12 +119,12 @@ export function render(c,data){
       <linearGradient id="tail"><stop stop-color="#d9faff"/><stop offset="1" stop-color="#759cff" stop-opacity="0"/></linearGradient>
       <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#050817" stop-opacity="0"/><stop offset="1" stop-color="#050817"/></linearGradient>
     </defs>
-    <rect width="100%" height="100%" fill="#050817"/>
+    ${c.overlay?'':'<rect width="100%" height="100%" fill="#050817"/>'}
     ${side?'':'<use xlink:href="#photo"/><rect width="1080" height="560" fill="url(#shade)"/>'}
-    ${mob?'<rect y="400" width="560" height="160" fill="url(#fade)"/>':''}
+    ${mob&&!c.overlay?'<rect y="400" width="560" height="160" fill="url(#fade)"/>':''}
     <g transform="translate(${mob?14:0} 0)">${side?'':intro(c)}</g>
     <g transform="translate(${side?'-520 0':mob?'-520 540':'0 0'})">
-      ${mob?'<use xlink:href="#photo"/><rect width="1080" height="100" transform="translate(1080 100) rotate(180)" fill="url(#fade)"/>':''}
+      ${mob&&!c.overlay?'<use xlink:href="#photo"/><rect width="1080" height="100" transform="translate(1080 100) rotate(180)" fill="url(#fade)"/>':''}
       ${noise}
       <path class="comet" opacity="0" stroke="url(#tail)" stroke-width="2" d="M975 25l92 -47"/>
       ${c.planets.map(world).join('')}

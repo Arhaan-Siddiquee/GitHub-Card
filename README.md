@@ -12,6 +12,12 @@ A GitHub profile editor with a self-contained animated SVG. The editor and Netli
 6. Reopen the live card to change it. Wait for **Saved · live**. The website updates the same image without writing to GitHub. Markdown layout changes such as switching to a right-aligned image need a different embed. GitHub may cache images.
 7. **Get card** without creating a live link exports a snapshot URL. **Download SVG** saves a local copy.
 
+## Public wallpaper
+
+[Open the public reader](https://gitcommitcard.netlify.app/wall?user=Arhaan-Siddiquee). The reader shows selectable, linked Markdown over a galaxy. It refreshes from the public profile repository's root README.md. No fixed bio fields are required. Use `/wall?user=USERNAME` or `/wall?live=PUBLIC_CARD_ID` to follow saved planet settings. Never share an editor URL containing an edit key.
+
+The reader supports headings, lists, tables, blockquotes, code, links and images. The first horizontal rule starts the full-width section. It removes the previous Orbit Press picture from the reader to avoid duplicating the graphic. Other raw HTML support is limited. This page runs outside github.com.
+
 ## Editing in README.md
 
 For a full-width card, copy the entire snippet including the hidden `orbit:bio` comment. Update the heading, two paragraphs, up to three bullets, comma-separated stack and sign-off in that comment, then commit. The renderer reads the public `USERNAME/USERNAME` repository's root `README.md` from its default branch. If the block is missing or inaccessible, the editor's saved bio is the fallback. The comment is public. Never include private details. The text is rendered inside an SVG and is not ordinary interactive Markdown. Keep contact links below it.

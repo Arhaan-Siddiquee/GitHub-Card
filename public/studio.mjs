@@ -38,6 +38,7 @@ if(!userOK.test(initial.get('user')||''))initial.set('user',owner)
 let data=initial.get('user')===owner?sample:{}, c=read(initial,data),selected=0,ready=false
 let svg,previous,frame,timer
 function paint(){
+  $('wall').href='/wall?'+new URLSearchParams(live?{live:live.id}:{user:c.user})
   const side=source==='side'
   svg=render({...view(),side},data)
   const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))
@@ -246,6 +247,7 @@ async function copy(value){
 function activate(){
   clearTimeout(paint.pending)
   history.replaceState(null,'','/?edit='+live.id)
+  $('wall').href='/wall?live='+live.id
   $('resume').hidden=false
   $('resume').textContent='New draft ↗'
   $('resume').href='/?draft=1'
