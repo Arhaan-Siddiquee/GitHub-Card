@@ -189,7 +189,7 @@ async function publicBio(u,freeform=false,setup=false) {
   const md=repository.object.text
   if(setup)return {draft:profileDraft(md)}
   if(freeform)return coverSource(md)
-  if(/<!--\s*orbit:markdown[ \t]*\r?\n/i.test(md))return {markdown:coverSource(md).slice(0,6000)}
+  if(md.trimStart().startsWith('<!-- orbit:split -->')||/<!--\s*orbit:markdown[ \t]*\r?\n/i.test(md))return {markdown:coverSource(md).slice(0,6000)}
   return parseBio(md)
 }
 

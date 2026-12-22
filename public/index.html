@@ -74,13 +74,18 @@
 </aside>
 </main>
 <dialog id="export"><div class="row"><h2>Get your <i>card.</i></h2><button id="close" aria-label="Close">✕</button></div>
-<label id="planetMode"><input type="checkbox" id="clickable"> Clickable planets · Mermaid</label>
+<label id="planetMode">README format
+<select id="format">
+  <option value="fast">Native Markdown · clickable planets</option>
+  <option value="svg">SVG · live image</option>
+  <option value="mermaid">Mermaid · experimental</option>
+</select></label>
 <p id="instructions"></p>
 <label id="flexChoice"><input type="checkbox" id="flex"> Free-form Markdown cover for GitHub</label>
 <div id="privateBox" hidden><button id="private">Copy private edit link</button>
 <p class="help">Back it up now. Anyone with this link can change your card. Never paste it into your README.</p></div>
 <textarea id="snippet" readonly rows="5" aria-label="README snippet"></textarea>
-<div class="actions"><button class="primary" id="copy">Copy README</button><button id="link">Copy image URL</button><a id="open" target="_blank" rel="noopener">View SVG ↗</a></div>
+<div class="actions"><button class="primary" id="copy">Copy README</button><button id="download" hidden>Save .md</button><button id="link">Copy image URL</button><a id="open" target="_blank" rel="noopener">View SVG ↗</a></div>
 <p id="exportHint" class="help"></p><button id="enable">Create live link</button>
 <div id="feedback" role="status"></div></dialog>
 <div id="toast" role="status"></div>

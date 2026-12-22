@@ -1,3 +1,4 @@
+import {splitNative} from "./fast.mjs"
 import {clamp,positions,hex,repoOK,userOK} from './model.mjs'
 
 // Make a plain text label. Keep links outside the diagram as native Markdown.
@@ -37,6 +38,8 @@ export function planetEmbed(template,c,markdown=''){
 // A newly installed card is also a source of bio text for the public reader.
 // Only recognize our own standalone fenced diagram, never arbitrary Mermaid.
 export function splitPlanets(source){
+  const native=splitNative(source)
+  if(native)return native
   const file=source.trimStart().replace(/\r\n/g,'\n')
   if(!file.startsWith('```mermaid\n'))return null
   const end=file.indexOf('\n```')

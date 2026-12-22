@@ -1,3 +1,4 @@
+import {fastEmbed} from './fast.mjs'
 import {planetEmbed} from './projects.mjs'
 import {render} from './card.mjs'
 import {read,params,owner,userOK,lcOK,repoOK,planet,limits,positions,clamp} from './model.mjs'
@@ -62,7 +63,7 @@ function paint(){
   }
   if(booting)return
   if(live){live.update(settings());return}
-  if(setupProfile)return
+  if(setupProfile||request.has('example')&&$('export').open)return
   clearTimeout(paint.pending)
   if(location.protocol.startsWith('http'))paint.pending=setTimeout(()=>{
     try{history.replaceState(null,'','?'+settings()+(c.compact?'&layout=compact':''))}catch{}
@@ -264,12 +265,13 @@ function activate(){
 }
 async function startLive(){
   if(!ensure()||booting)return
-  if(live){$('clickable').checked=false;exportCard();return}
+  if(live){$('format').value='svg';exportCard();return}
   $('share').disabled=$('enable').disabled=true
   try{
     status('Creating live link…')
     live=await connect({query:settings()},status)
     activate()
+    $('format').value='svg'
     live.update(settings())
     exportCard()
   }catch(err){
@@ -285,10 +287,45 @@ let exportRevision=0,template=''
 async function exportCard(example=false){
   if(!ensure())return
   const revision=++exportRevision
-  const planets=$('clickable').checked
+  const format=$('format').value
+  const planets=format==='mermaid'
+  const fast=format==='fast'
+  $('download').hidden=!fast
+  $('download').disabled=true
   $('copy').disabled=false
   $('open').textContent=planets?'See GitHub example ↗':'View SVG ↗'
-  $('link').hidden=planets
+  $('link').hidden=planets||fast
+  if(fast){
+    for(const id of ['flexChoice','privateBox','enable'])$(id).hidden=true
+    $('open').textContent='GitHub example ↗'
+    $('open').href=planetDemo.replace('planets.md','fast.md')
+    $('feedback').textContent=''
+    const complete=example===true||!!(source==='readme'&&setupProfile&&data.draft)
+    $('instructions').textContent=complete?'This file includes your introduction, six image slots and the sections below. Review it before replacing your README.':'Replace your intro and old card with this block. Keep contacts and portfolio links below it. You can edit the bio as normal Markdown.'
+    $('exportHint').textContent='GitHub displays selectable text beside six linked tiles. Positions are fixed. The full galaxy link puts the artwork behind the text. Copy again after changing repositories or styling.'
+    $('copy').disabled=true
+    $('copy').textContent=complete?'Copy full README':'Copy README'
+    $('snippet').value=''
+    if(!$('export').open)$('export').showModal()
+    try{
+      let output
+      if(example===true){
+        const res=await fetch('./fast.md',{signal:AbortSignal.timeout(8000)})
+        if(!res.ok)throw Error('Could not load the example. Open GitHub example and choose Code.')
+        output=await res.text()
+        if(!output.startsWith('<!-- orbit:split -->'))throw Error('Example unavailable. Open GitHub example and choose Code.')
+      }else{
+        output=fastEmbed(view(),source==='readme'?data.markdown:'',live?.id)
+        if(complete)output+='\n\n'+data.draft.after
+      }
+      if(revision!==exportRevision)return
+      $('snippet').value=output
+      $('copy').disabled=$('download').disabled=false
+    }catch(err){
+      if(revision===exportRevision)$('feedback').textContent=err.message
+    }
+    return
+  }
   if(planets){
     for(const id of ['flexChoice','privateBox','enable'])$(id).hidden=true
     $('open').href=planetDemo
@@ -350,11 +387,21 @@ async function exportCard(example=false){
   $('open').href=url(c.compact)
   if(!$('export').open)$('export').showModal()
 }
-$('clickable').onchange=()=>exportCard()
+$('format').onchange=()=>exportCard()
 $('flex').onchange=exportCard
 $('get').onclick=exportCard
 $('close').onclick=()=>$('export').close()
-$('copy').onclick=()=>copy($('snippet').value)
+$('copy').onclick=()=>{
+  $('snippet').select()
+  copy($('snippet').value)
+}
+$('download').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([$('snippet').value],{type:'text/markdown;charset=utf-8'}))
+  a.download='README.md'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
 $('link').onclick=()=>copy(url(c.compact))
 $('save').onclick=()=>{
   paint()
@@ -391,8 +438,10 @@ async function boot(){
   booting=false
   paint()
   const loading=load(true)
-  if(request.get('example')==='planets'&&!editorId){
-    $('clickable').checked=true
+  if((setupProfile||editorId)&&!request.has('example'))$('format').value='svg'
+  if(['planets','fast'].includes(request.get('example'))&&!editorId){
+    clearTimeout(paint.pending)
+    $('format').value=request.get('example')==='fast'?'fast':'mermaid'
     exportCard(true)
   }
   await loading

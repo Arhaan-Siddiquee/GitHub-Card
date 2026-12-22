@@ -40,3 +40,66 @@ article[data-orbit-wall]{border:1px solid #333c52;box-shadow:0 12px 70px #0007;-
   .more{margin-top:22px}
   .hero .prose>:first-child:is(h1,h2,h3){font-size:1.72em}
 }
+
+/* Every project is a native, focusable link. Layout never requires a script. */
+.orbit-map {
+  position:relative;
+  width:100%;
+  aspect-ratio:560 / 518;
+  container-type:inline-size;
+  align-self:center;
+  isolation:isolate;
+}
+.orbit-map .world {
+  position:absolute;
+  width:36%;
+  height:15%;
+  transform:translate(-50%,-50%);
+  display:grid;
+  justify-items:center;
+  align-items:center;
+  line-height:1;
+  text-decoration:none!important;
+  border-radius:10px;
+}
+.orbit-map svg {
+  width:68%;
+  height:100%;
+  overflow:visible;
+  transition:transform .18s ease-out;
+}
+.orbit-map span {
+  position:absolute;
+  top:86%;
+  padding:.34em .56em;
+  white-space:nowrap;
+  color:#fff;
+  font:600 clamp(10px,3cqw,17px)/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  letter-spacing:-.02em;
+  border:1px solid #dceaff22;
+  border-radius:7px;
+  background:#020618d9;
+  box-shadow:0 3px 12px #0004;
+}
+.orbit-map .world:is(:hover,:focus-visible){z-index:1}
+.orbit-map .world:is(:hover,:focus-visible) svg{transform:scale(1.16)}
+.orbit-map .world:is(:hover,:focus-visible) span{border-color:#d0e7ffbb;background:#101b35}
+@media (prefers-reduced-motion:reduce){
+  .orbit-map svg{transition:none}
+  .orbit-map .world:hover svg{transform:none}
+}
+@media(min-width:741px){
+  .hero.with-map{min-height:clamp(435px,44vw,546px);align-items:center}
+  .hero.with-map .prose{font-size:clamp(15px,1.5vw,18px)}
+  .hero.with-map .prose p{margin-bottom:1em}
+  .hero.with-map .prose>:last-child{margin-bottom:0}
+}
+@media(max-width:740px){
+  .orbit-map{
+    width:100%;max-width:510px;margin:4px auto;
+    background:var(--orbit-sky) right center / 184% 100% no-repeat;
+    border-radius:10px;
+  }
+  .orbit-map .world{min-height:44px}
+  .orbit-map .world span{font-size:clamp(9px,3.25cqw,16px)}
+}

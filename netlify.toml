@@ -8,3 +8,6 @@
   [headers.values]
     Referrer-Policy = "no-referrer"
     X-Content-Type-Options = "nosniff"
+
+[functions.tile]
+  included_files = ["public/galaxy/*.svg"]

@@ -17,15 +17,25 @@ A GitHub profile editor with a self-contained animated SVG. The editor and Netli
 4. Choose **README.md · text over the galaxy** to use the Markdown block in your public profile README, **native text** for a right-aligned image, or **Editor** to edit the whole image here.
 5. Click **Create live link** once and back up the **private edit link**. Only paste the public snippet from **Copy README** into GitHub. The browser remembers the last card via **Resume live card**. Use your private link on another device. Anyone holding it can edit your card. Losing both the key and the browser data means creating a new link.
 6. Reopen the live card to change it. Wait for **Saved · live**. The website updates the same image without writing to GitHub. Markdown layout changes such as switching to a right-aligned image need a different embed. GitHub may cache images.
-7. **Get card** without creating a live link exports a snapshot URL. **Download SVG** saves a local copy.
+7. **Get card → SVG · live image** without creating a live link exports a snapshot URL. **Download SVG** saves a local copy.
 
 [Make an editable copy of this profile](https://gitcommitcard.netlify.app/?setup=profile&user=Arhaan-Siddiquee). Choose **Create live link** in your own browser. For an existing Orbit Press cover or a recognized legacy galaxy layout, **Copy full README** keeps the sections below the intro. Review the result before replacing the file. For other layouts the editor offers just the intro snippet.
 
-## Clickable project planets
+## Native Markdown with linked planets
+
+[See the GitHub version](public/fast.md) · [Copy or save the README](https://gitcommitcard.netlify.app/?example=fast) · [Open the full static galaxy](https://gitcommitcard.netlify.app/galaxy/)
+
+Select **Get card → Native Markdown · clickable planets**. Copy the block into your profile README. The bio is ordinary Markdown. Leave the blank lines around it and keep each pair of images together. Each project has its own repository link. The example uses six static SVGs that share one continuous galaxy. A custom planet uses a cached image endpoint with the chosen name, size, tint and finish. The GitHub layout fixes the six hit areas in place. Export again after changing project assignments or styling.
+
+GitHub places text beside the galaxy. The **view full galaxy** link opens a script-free page with text on top of the background. It reads the published README and may take a minute to update. With a live card, the public reader can also follow saved positions. Only a public ID goes in the README. The [static edition](https://gitcommitcard.netlify.app/galaxy/) contains a snapshot of the example with its sky, stylesheet and project links in one HTML response.
+
+Run `node scripts/galaxy.mjs` after changing the example or reader styles. Run `node scripts/tiles.cjs` with Sharp installed locally only when rebuilding the six default images from the existing sky. The production functions need no image processing package.
+
+## Experimental Mermaid export
 
 [See all six links on GitHub](public/planets.md) · [Copy the complete example](https://gitcommitcard.netlify.app/?example=planets)
 
-In the studio choose **Get card → Clickable planets · Mermaid**. Each project is a separate link to the matching repository under the loaded username. Use a public repo name and check its spelling. Copy the diagram once and keep normal links underneath. Edit the `bio` line for text and use `<br/>` for a new line. To rename a project manually, update its label and the URL and tooltip on the following `click` line.
+In the studio choose **Get card → Mermaid · experimental**. Each project is a separate link to the matching repository under the loaded username. Use a public repo name and check its spelling. Copy the diagram once and keep normal links underneath. Edit the `bio` line for text and use `<br/>` for a new line. To rename a project manually, update its label and the URL and tooltip on the following `click` line.
 
 This export is a snapshot. The layout uses its own galaxy, rings and sizes. It imports the studio’s names, colors and approximate positions. Copy again after changing the design. SVG live links continue to work separately. GitHub’s web editor can keep spinning on Mermaid. Check the saved Markdown in a repository file view or use an unsent issue preview. Visitors need a GitHub client that renders Mermaid.
 

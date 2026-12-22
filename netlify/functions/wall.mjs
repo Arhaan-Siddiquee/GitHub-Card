@@ -1,5 +1,6 @@
 import {page} from '../../lib/wall.mjs'
-import {userOK,owner} from '../../public/model.mjs'
+import {installedMap,splitNative,exampleMap} from '../../public/fast.mjs'
+import {userOK,owner,read} from '../../public/model.mjs'
 import {liveStore,validId} from '../../lib/storage.mjs'
 import sky from '../../public/sky.mjs'
 
@@ -34,17 +35,24 @@ export default async req=>{
   try{
     const query=new URL(req.url).searchParams
     const id=query.get('live')
+    let settings
     let user=query.get('user')||owner
     if(id){
       if(!validId(id))return new Response('Invalid live ID',{status:400})
       const config=await (await liveStore()).get(id,{type:'json'})
       if(!config)return new Response('Card not found',{status:404})
-      user=new URLSearchParams(config.query).get('user')
+      settings=new URLSearchParams(config.query)
+      user=settings.get('user')
     }
     if(!user||!userOK.test(user))return new Response('Invalid username',{status:400})
     const md=await readProfile(user)
     if(!md)return new Response('A public profile README.md under 100 KB is required.',{status:404})
-    return new Response(page(md,user,id,sky),{headers})
+    let planets=[]
+    if(query.get('map')==='1'||splitNative(md)){
+      if(settings?.has('p'))planets=read(settings).planets
+      else planets=installedMap(md,user)??(user===owner?exampleMap().planets:[])
+    }
+    return new Response(page(md,user,id,sky,planets),{headers})
   }catch{
     return new Response('Could not read this profile. Try again shortly.',{status:503})
   }
