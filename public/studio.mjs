@@ -21,9 +21,9 @@ const view=()=>source==='readme'&&data.readme?{...c,...data.readme}:c
 function updateSource(){
   $('source').value=source
   const file=source==='readme',side=source==='side'
-  const synced=file&&data.readme
+  const synced=file&&(data.readme||data.markdown)
   $('explain').textContent=side?'Keep your existing Markdown. Replace only the old card image. GitHub displays the text beside it.':
-    file?(synced?'Using the orbit:bio block in your public README. Edit that block on GitHub to update the image.':
+    file?(synced?(data.markdown?'Free-form Markdown loaded. Use View SVG in Get card for exact typography. This studio preview shows the planet layout.':'Using the orbit:bio block in your public README. Edit that block on GitHub to update the image.'):
       'Get card includes a hidden Markdown block. Edit that block in README.md to update the text over the galaxy. Keep clickable links below the image.'):
     'Edit the Bio tab here. Your saved text appears inside the card.'
   $('bioHelp').textContent=synced||side?'Edit your text in README.md. Switch to Editor to write it here.':file?'Set the starting text here. Your README block takes priority once published.':''
@@ -170,6 +170,7 @@ async function load(first=false){
     if(!res.ok||!Array.isArray(result.repos))throw Error()
     const next=user!==c.user||!live&&first&&!initial.has('name')&&!initial.has('bio')&&user!==owner
     data=result
+    if(result.markdown)$('flex').checked=true
     if(next){
       const q=first?initial:new URLSearchParams({user,lc})
       if(first)for(const key of Object.keys(limits))if($(key).value!==read(initial)[key])q.set(key,$(key).value)
@@ -238,6 +239,7 @@ function url(compact){
   if(source==='side')q.set('layout','side')
   else if(compact)q.set('layout','compact')
   if(!live&&source==='readme')q.set('text','readme')
+  if(source==='readme'&&$('flex').checked)q.set('text','markdown')
   return origin+'/api?'+q
 }
 async function copy(value){
@@ -277,12 +279,15 @@ $('retry').onclick=()=>live?.flush()
 function exportCard(){
   if(!ensure())return
   const file=source==='readme',side=source==='side'
+  $('flexChoice').hidden=!file
+  const flex=file&&$('flex').checked
   $('privateBox').hidden=!live
   $('enable').hidden=!!live
   $('feedback').textContent=ready?'':'Preview only. Check the live SVG before embedding.'
   $('instructions').textContent=side?'Replace your old card image with this tag. Keep all existing Markdown text.':
     file?'Replace the intro and old picture with this block once. Edit the text inside the comment in README.md. Keep your clickable contact links underneath.':
     'Paste this picture into your profile README. Keep clickable contacts underneath.'
+  if(flex)$('instructions').textContent='Replace the original intro and picture once. Write your Markdown inside the comment. GitHub displays one image after you commit. Keep clickable links below it.'
   const src=compact=>url(compact).replaceAll('&','&amp;')
   const image=`<picture>
   <source media="(max-width: 700px)" srcset="${src(true)}">
@@ -290,11 +295,17 @@ function exportCard(){
 </picture>`
   $('snippet').value=side?`<img align="right" width="410" alt="${c.user} projects and languages" src="${src(false)}">`:
     (file?bioBlock(view())+'\n\n':'')+image
+  if(flex){
+    const wall=$('wall').href.replaceAll('&','&amp;')
+    const block=data.markdown?'<!-- orbit:markdown\n'+data.markdown+'\n-->':bioBlock(view()).replace('orbit:bio','orbit:markdown')
+    $('snippet').value=block+'\n\n<a href="'+wall+'">\n'+image+'\n</a>'
+  }
   $('exportHint').textContent=live?'Public URL stays the same. GitHub may cache the image. Only share public information.':
     'This is a snapshot link. Create a live link before copying to enable autosave.'
   $('open').href=url(c.compact)
   if(!$('export').open)$('export').showModal()
 }
+$('flex').onchange=exportCard
 $('get').onclick=exportCard
 $('close').onclick=()=>$('export').close()
 $('copy').onclick=()=>copy($('snippet').value)

@@ -1,5 +1,12 @@
 # Orbit Press
 
+<a href="https://gitcommitcard.netlify.app/wall?live=3647bbdd7045650600cbbdf2c15937f901d7e3ba">
+  <picture>
+    <source media="(max-width: 700px)" srcset="https://gitcommitcard.netlify.app/api?live=3647bbdd7045650600cbbdf2c15937f901d7e3ba&amp;text=markdown&amp;layout=compact">
+    <img width="100%" alt="Arhaan Siddiquee — CS undergrad at SRMIST, building backend systems, developer tools and interfaces" src="https://gitcommitcard.netlify.app/api?live=3647bbdd7045650600cbbdf2c15937f901d7e3ba&amp;text=markdown">
+  </picture>
+</a>
+
 A GitHub profile editor with a self-contained animated SVG. The editor and Netlify function use the same renderer. The original profile and galaxy cards are still available.
 
 [Open the studio](https://gitcommitcard.netlify.app/) · [Preview a card](https://gitcommitcard.netlify.app/api?card=atlas&user=Arhaan-Siddiquee)
@@ -17,6 +24,12 @@ A GitHub profile editor with a self-contained animated SVG. The editor and Netli
 [Open the public reader](https://gitcommitcard.netlify.app/wall?user=Arhaan-Siddiquee). The reader shows selectable, linked Markdown over a galaxy. It refreshes from the public profile repository's root README.md. No fixed bio fields are required. Use `/wall?user=USERNAME` or `/wall?live=PUBLIC_CARD_ID` to follow saved planet settings. Never share an editor URL containing an edit key.
 
 The reader supports headings, lists, tables, blockquotes, code, links and images. The first horizontal rule starts the full-width section. It removes the previous Orbit Press picture from the reader to avoid duplicating the graphic. Other raw HTML support is limited. This page runs outside github.com.
+
+## Free-form GitHub cover
+
+The image at the top of this page demonstrates the public GitHub embed. No viewer extension is needed. Choose **README.md · text over the galaxy** in the studio, then **Get card → Free-form Markdown cover for GitHub**. For autosave, create a live link before copying. In your profile README replace the original introduction and its picture with the entire generated block.
+
+Edit the text inside the `orbit:markdown` comment on GitHub. Use headings, paragraphs, lists, bold, italic, inline code and quotes in any order. The server reads the committed public Markdown, so the GitHub editing preview can still show the previous cover. The image supports up to 6,000 characters and 96 lines. Keep interactive links and other images outside the comment. Only the image itself can be clicked, which opens the selectable reader. Do not use nested HTML comments or the closing comment delimiter in the text.
 
 ## Editing in README.md
 

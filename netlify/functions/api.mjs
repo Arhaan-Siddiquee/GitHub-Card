@@ -1,3 +1,4 @@
+import {coverSource,coverText} from '../../lib/cover.mjs'
 import {parseBio} from '../../public/readme.mjs'
 import {liveStore,validId} from '../../lib/storage.mjs'
 import {read,userOK,lcOK} from '../../public/model.mjs'
@@ -179,12 +180,16 @@ async function loadPublic(u) {
     commits:sums?.user?Object.values(sums.user).reduce((s,v)=>s+v.totalCommitContributions,0):null
   }
 }
-async function publicBio(u) {
+async function publicBio(u,freeform=false) {
   const query=`query($u:String!){repository(owner:$u,name:$u){
     isPrivate object(expression:"HEAD:README.md"){... on Blob{text}}
   }}`
   const {repository}=await gh(query,{u})
-  return repository?.isPrivate===false?parseBio(repository.object?.text):null
+  if(repository?.isPrivate!==false||!repository.object?.text)return null
+  const md=repository.object.text
+  if(freeform)return coverSource(md)
+  if(/<!--\s*orbit:markdown[ \t]*\r?\n/i.test(md))return {markdown:coverSource(md).slice(0,6000)}
+  return parseBio(md)
 }
 
 export async function liveImage(url,store) {
@@ -194,7 +199,7 @@ export async function liveImage(url,store) {
   if(!settings)return new Response('Card not found',{status:404})
   const q=new URLSearchParams(settings.query)
   q.set('layout',url.get('layout')||'wide')
-  q.set('text',q.get('source')==='readme'?'readme':'')
+  q.set('text',url.get('text')==='markdown'?'markdown':q.get('source')==='readme'?'readme':'')
   return atlas(q,true)
 }
 async function atlas(q,live=false){
@@ -202,12 +207,13 @@ async function atlas(q,live=false){
   const json=q.get('card')==='data'
   const user=q.get('user')||''
   if(!userOK.test(user)||!lcOK.test(config.lc))return Response.json({error:'Check your username.'},{status:400})
-  const fromFile=q.get('text')==='readme' && !['side','overlay'].includes(q.get('layout'))
+  const freeform=q.get('text')==='markdown'&&!json
+  const fromFile=(freeform||q.get('text')==='readme') && !['side','overlay'].includes(q.get('layout'))
   const [data,solved,source]=await Promise.all([
     
     cached('gh:'+user.toLowerCase(),()=>loadPublic(user)).catch(()=>null),
     config.lc?cached('lc:'+config.lc,()=>lc(config.lc)).catch(()=>null):null,
-    fromFile?publicBio(user).catch(()=>null):null
+    fromFile?publicBio(user,freeform).catch(()=>null):null
   ])
   const headers={'Cache-Control':data?'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400':'no-store','X-Content-Type-Options':'nosniff'}
   if(!data&&json)return Response.json({error:'Could not load this GitHub profile. Check the username or try again later.'},{headers,status:503})
@@ -216,13 +222,18 @@ async function atlas(q,live=false){
     headers['Netlify-CDN-Cache-Control']='no-store'
   }
   const result={...data,solved:solved?.All??null}
-  if(fromFile)result.readme=source
+  if(fromFile&&!freeform){
+    if(source?.markdown!=null)result.markdown=source.markdown
+    else result.readme=source
+  }
   if(json)return Response.json(result,{headers})
   const card=read(q,result)
-  if(source)Object.assign(card,source)
+  if(source&&!freeform&&source.markdown==null)Object.assign(card,source)
+  const body=freeform?source:source?.markdown
+  const cover=body?coverText(body,card.compact):null
   card.overlay=q.get('layout')==='overlay'
   card.side=card.overlay||q.get('layout')==='side'
-  return new Response(render(card,result),{headers:{...headers,'Content-Type':'image/svg+xml; charset=utf-8'}})
+  return new Response(render(card,result,cover),{headers:{...headers,'Content-Type':'image/svg+xml; charset=utf-8'}})
 }
 
 export default async req => {
