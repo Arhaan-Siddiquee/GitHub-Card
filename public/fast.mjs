@@ -1,14 +1,19 @@
-import {owner, userOK,repoOK,hex,clamp,read,planet} from './model.mjs'
+import {userOK,repoOK,hex,clamp,read,planet} from './model.mjs'
 import sample from './example.mjs'
 
 const site='https://gitcommitcard.netlify.app'
 const files='https://raw.githubusercontent.com/Arhaan-Siddiquee/GitHub-Card/main/public/galaxy'
 export const slots=[0,1,5,2,4,3]
-export const exampleMap=()=>read(new URLSearchParams(),sample)
+export function exampleMap(){
+  const config=read(new URLSearchParams(),sample)
+  const palette=['65adff','88daff','ffe169','34e3fc','ffe57c','ffd473']
+  config.planets.forEach((p,i)=>{p.color=palette[i]})
+  return config
+}
 const allowed=name=>repoOK.test(name)&&!/^\.{1,2}$/.test(name)
 function tileURL(p,slot){
   const original=exampleMap().planets[slots[slot]]
-  if(p&&['name','size','style','color'].every(k=>p[k]===original[k]))return files+'/'+(slot+1)+'.svg'
+  if(p&&['name','size','style','color'].every(k=>p[k]===original[k]))return files+'/'+(slot+1)+'.svg?v=2'
   const q=new URLSearchParams({slot:slot+1})
   if(p){
     q.set('name',p.name)
@@ -28,17 +33,26 @@ export function fastEmbed(c,markdown='',liveId=''){
     c.lately&&'**lately**\n'+c.lately.split('\n').filter(Boolean).map(s=>'- '+plain(s)).join('\n'),
     c.stack&&'**stack:** '+plain(c.stack),plain(c.note)].filter(Boolean).join('\n\n')
   if(/<\/?(?:table|tr|td)\b|<!--\s*orbit:split/i.test(text))throw Error('Remove nested layout tags before exporting.')
-  const route=/^[a-f0-9]{40}$/.test(liveId)?'live='+liveId:'user='+c.user
+  const live=/^[a-f0-9]{40}$/.test(liveId)?['','[live map ↗]('+site+'/wall?live='+liveId+'&map=1)']:[]
+  const map=tileRows(c)
+  return ['<!-- orbit:split -->','<table><tr><td width="52%" valign="middle">','',text,'',
+    '</td><td width="48%" valign="middle" align="center">'+map+'</td></tr></table>',
+    ...live,'', '<!-- orbit:split-end -->'].join('\n')
+}
+function tileRows(c){
   const pieces=slots.map((index,slot)=>{
     const p=c.planets[index]
     const img='<img align="middle" width="50%" alt="'+(p?p.name:'')+'" src="'+tileURL(p,slot)+'">'
     return p?'<a href="https://github.com/'+c.user+'/'+p.name+'">'+img+'</a>':img
   })
   // Keep each pair adjacent. Even one space between half-width images wraps the row.
-  const map=[0,2,4].map(i=>pieces[i]+pieces[i+1]).join('<br>')
-  return ['<!-- orbit:split -->','<table><tr><td width="52%" valign="middle">','',text,'',
-    '</td><td width="48%" valign="middle" align="center">'+map+'</td></tr></table>',
-    '', '[view full galaxy ↗]('+site+'/wall?'+route+'&map=1)','', '<!-- orbit:split-end -->'].join('\n')
+  return [0,2,4].map(i=>pieces[i]+pieces[i+1]).join('<br>')
+}
+// Existing profile owners can paste just this floating panel above their Markdown.
+export function rightPanel(c){
+  if(!userOK.test(c.user)||!c.planets.length||c.planets.some(p=>!allowed(p.name)))throw Error('Choose a valid project.')
+  const map=tileRows(c)
+  return '<table align="right"><tr><td width="440" align="center">'+map+'</td></tr></table>'
 }
 export function splitNative(source){
   const file=source.trimStart().replaceAll('\r\n','\n')
@@ -54,11 +68,12 @@ export function installedMap(file,user){
   const planets=[]
   for(const m of map.matchAll(/<a href="https:\/\/github\.com\/([\w-]+)\/([\w.-]+)"><img [^>]*src="([^"]+)">/g)){
     if(m[1]!==user||!allowed(m[2]))continue
-    const index=slots.findIndex((_,i)=>m[3]===files+'/'+(i+1)+'.svg')
+    const index=slots.findIndex((_,i)=>m[3].split('?')[0]===files+'/'+(i+1)+'.svg')
     const q=new URLSearchParams(m[3].split('?')[1]?.replaceAll('&amp;','&'))
     const slot=index>=0?index:Number(q.get('slot'))-1
     if(!Number.isInteger(slot)||slot<0||slot>5)continue
     const i=slots[slot],p=planet(m[2],i)
+    if(index>=0)p.color=exampleMap().planets[i].color
     if(hex.test(q.get('color')))p.color=q.get('color')
     if(q.has('size'))p.size=clamp(q.get('size'),8,24)
     if(['ice','ring','bands','sun'].includes(q.get('style')))p.style=q.get('style')

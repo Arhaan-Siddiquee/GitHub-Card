@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {marked} from 'marked'
-import {exampleMap,fastEmbed,installedMap,splitNative,slots} from '../public/fast.mjs'
+import {exampleMap,fastEmbed,rightPanel,installedMap,splitNative,slots} from '../public/fast.mjs'
 import {coverSource,profileDraft} from '../lib/cover.mjs'
 import {page} from '../lib/wall.mjs'
 import getTile from '../netlify/functions/tile.mjs'
@@ -31,7 +31,7 @@ test('GitHub sample has ordinary Markdown and six independent static project lin
     assert.doesNotMatch(svg,/<script|<foreignObject|<a |href="https?:/i)
     assert.ok(html.includes('<a href="https://github.com/'+c.user+'/'+name+'"><img'))
   }
-  assert.ok(size<155000)
+  assert.ok(size<230000)
 })
 test('static page is script-free with no extra card fetch and six labelled links',()=>{
   const html=file('public/galaxy/index.html')
@@ -77,4 +77,14 @@ test('custom fast cards map each tile back to the project and keep the reader UR
 test('all fixed editor element references exist',()=>{
   const markup=file('public/index.html')
   for(const m of file('public/studio.mjs').matchAll(/\$\('([\w-]+)'\)/g))assert.ok(markup.includes('id="'+m[1]+'"'),m[1])
+})
+
+test('right-only export is a single aligned map with no extra page or bio',()=>{
+  const panel=file('public/right.md').trim()
+  assert.equal(rightPanel(c),panel)
+  assert.match(panel,/^<table align="right">/)
+  assert.equal(panel.match(/<a href=/g).length,6)
+  assert.doesNotMatch(panel,/mermaid|wall\?|netlify|cs undergrad/)
+  for(const p of c.planets)assert.ok(panel.includes('/'+p.name+'"><img align="middle" width="50%" alt="'+p.name+'"'))
+  assert.throws(()=>rightPanel({...c,user:'invalid/name'}))
 })

@@ -1,4 +1,4 @@
-import {fastEmbed} from './fast.mjs'
+import {fastEmbed,rightPanel} from './fast.mjs'
 import {planetEmbed} from './projects.mjs'
 import {render} from './card.mjs'
 import {read,params,owner,userOK,lcOK,repoOK,planet,limits,positions,clamp} from './model.mjs'
@@ -285,11 +285,12 @@ $('retry').onclick=()=>live?.flush()
 const planetDemo='https://github.com/Arhaan-Siddiquee/GitHub-Card/blob/main/public/planets.md'
 let exportRevision=0,template=''
 async function exportCard(example=false){
-  if(!ensure())return
+  if(example!==true&&!ensure())return
   const revision=++exportRevision
   const format=$('format').value
   const planets=format==='mermaid'
-  const fast=format==='fast'
+  const right=format==='right'
+  const fast=right||format==='fast'
   $('download').hidden=!fast
   $('download').disabled=true
   $('copy').disabled=false
@@ -298,24 +299,24 @@ async function exportCard(example=false){
   if(fast){
     for(const id of ['flexChoice','privateBox','enable'])$(id).hidden=true
     $('open').textContent='GitHub example ↗'
-    $('open').href=planetDemo.replace('planets.md','fast.md')
+    $('open').href=planetDemo.replace('planets.md',right?'example-right.md':'fast.md')
     $('feedback').textContent=''
-    const complete=example===true||!!(source==='readme'&&setupProfile&&data.draft)
-    $('instructions').textContent=complete?'This file includes your introduction, six image slots and the sections below. Review it before replacing your README.':'Replace your intro and old card with this block. Keep contacts and portfolio links below it. You can edit the bio as normal Markdown.'
-    $('exportHint').textContent='GitHub displays selectable text beside six linked tiles. Positions are fixed. The full galaxy link puts the artwork behind the text. Copy again after changing repositories or styling.'
+    const complete=!right&&(example===true||!!(source==='readme'&&setupProfile&&data.draft))
+    $('instructions').textContent=right?'Paste the block above your bio with a blank line after it, or replace just your old right-aligned picture. Keep your text and links.':complete?'This file includes your introduction, six image slots and the sections below. Review it before replacing your README.':'Replace your intro and old card with this block. Keep contacts and portfolio links below it. You can edit the bio as normal Markdown.'
+    $('exportHint').textContent='Each planet links to its repository. Keep the images together. Copy again after changing repositories or styling.'
     $('copy').disabled=true
-    $('copy').textContent=complete?'Copy full README':'Copy README'
+    $('copy').textContent=right?'Copy galaxy':complete?'Copy full README':'Copy README'
     $('snippet').value=''
     if(!$('export').open)$('export').showModal()
     try{
       let output
       if(example===true){
-        const res=await fetch('./fast.md',{signal:AbortSignal.timeout(8000)})
+        const res=await fetch(right?'./right.md':'./fast.md',{signal:AbortSignal.timeout(8000)})
         if(!res.ok)throw Error('Could not load the example. Open GitHub example and choose Code.')
         output=await res.text()
-        if(!output.startsWith('<!-- orbit:split -->'))throw Error('Example unavailable. Open GitHub example and choose Code.')
+        if(!output.startsWith(right?'<table align="right">':'<!-- orbit:split -->'))throw Error('Example unavailable. Open GitHub example and choose Code.')
       }else{
-        output=fastEmbed(view(),source==='readme'?data.markdown:'',live?.id)
+        output=right?rightPanel(view()):fastEmbed(view(),source==='readme'?data.markdown:'',live?.id)
         if(complete)output+='\n\n'+data.draft.after
       }
       if(revision!==exportRevision)return
@@ -398,7 +399,7 @@ $('copy').onclick=()=>{
 $('download').onclick=()=>{
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([$('snippet').value],{type:'text/markdown;charset=utf-8'}))
-  a.download='README.md'
+  a.download=$('format').value==='right'?'galaxy.md':'README.md'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
@@ -439,9 +440,9 @@ async function boot(){
   paint()
   const loading=load(true)
   if((setupProfile||editorId)&&!request.has('example'))$('format').value='svg'
-  if(['planets','fast'].includes(request.get('example'))&&!editorId){
+  if(['planets','fast','right'].includes(request.get('example'))&&!editorId){
     clearTimeout(paint.pending)
-    $('format').value=request.get('example')==='fast'?'fast':'mermaid'
+    $('format').value=request.get('example')==='planets'?'mermaid':request.get('example')
     exportCard(true)
   }
   await loading
