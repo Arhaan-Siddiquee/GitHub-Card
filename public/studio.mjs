@@ -5,6 +5,7 @@ const $=id=>document.getElementById(id)
 import {connect,recent} from './live.mjs'
 import {bioBlock} from './readme.mjs'
 const request=new URLSearchParams(location.search)
+const setupProfile=request.get('setup')==='profile'
 const editorId=request.get('edit')
 let live=null,booting=true,initial=request,source='studio'
 function status(message,error=false){
@@ -60,6 +61,7 @@ function paint(){
   }
   if(booting)return
   if(live){live.update(settings());return}
+  if(setupProfile)return
   clearTimeout(paint.pending)
   if(location.protocol.startsWith('http'))paint.pending=setTimeout(()=>{
     try{history.replaceState(null,'','?'+settings()+(c.compact?'&layout=compact':''))}catch{}
@@ -165,12 +167,13 @@ async function load(first=false){
   $('load').disabled=true
   $('hint').textContent=''
   try{
-    const res=await fetch('/api?'+new URLSearchParams({card:'data',user,lc,text:'readme'}),{signal:AbortSignal.timeout(12000)})
+    const res=await fetch('/api?'+new URLSearchParams({card:'data',user,lc,text:'readme',...(setupProfile?{setup:'profile'}:{})}),{signal:AbortSignal.timeout(12000)})
     const result=await res.json()
     if(!res.ok||!Array.isArray(result.repos))throw Error()
     const next=user!==c.user||!live&&first&&!initial.has('name')&&!initial.has('bio')&&user!==owner
     data=result
-    if(result.markdown)$('flex').checked=true
+    if(result.markdown||setupProfile)$('flex').checked=true
+    if(result.draft)result.markdown=result.draft.intro
     if(next){
       const q=first?initial:new URLSearchParams({user,lc})
       if(first)for(const key of Object.keys(limits))if($(key).value!==read(initial)[key])q.set(key,$(key).value)
@@ -188,7 +191,7 @@ async function load(first=false){
   }catch{
     $('status').textContent=ready?'Showing last loaded profile':data===sample?'Sample data · offline':'No public data'
     $('hint').textContent='Could not load this profile. Check the username and retry. You can still design your card.'
-  }finally{$('load').disabled=false}
+  }finally{$('load').disabled=false;if(setupProfile)$('share').disabled=$('get').disabled=false}
 }
 $('lookup').onsubmit=e=>{e.preventDefault();load()}
 $('reset').onclick=()=>{
@@ -300,6 +303,14 @@ function exportCard(){
     const block=data.markdown?'<!-- orbit:markdown\n'+data.markdown+'\n-->':bioBlock(view()).replace('orbit:bio','orbit:markdown')
     $('snippet').value=block+'\n\n<a href="'+wall+'">\n'+image+'\n</a>'
   }
+  const complete=!!(setupProfile&&flex&&data.draft&&live)
+  $('copy').textContent=complete?'Copy full README':'Copy README'
+  if(complete){
+    $('snippet').value+='\n\n'+data.draft.after
+    $('instructions').textContent='Review the complete file below. Replace your profile README once. Edit the intro between the comment markers on GitHub and the planets here.'
+  }else if(setupProfile&&flex&&!data.draft){
+    $('instructions').textContent='Intro only. I could not safely separate the original sections. Keep the rest of your README below this snippet.'
+  }
   $('exportHint').textContent=live?'Public URL stays the same. GitHub may cache the image. Only share public information.':
     'This is a snapshot link. Create a live link before copying to enable autosave.'
   $('open').href=url(c.compact)
@@ -316,6 +327,10 @@ $('save').onclick=()=>{
   a.href=previous;a.download=c.user+'-profile.svg';a.click()
 }
 async function boot(){
+  if(setupProfile){
+    $('share').disabled=$('get').disabled=true
+    $('livehelp').textContent='Choose Create live link to make your own copy. Your profile will stay unchanged until you paste and commit the README.'
+  }
   if(editorId){
     const key=new URLSearchParams(location.hash.slice(1)).get('key')
     history.replaceState(null,'',location.pathname+location.search)

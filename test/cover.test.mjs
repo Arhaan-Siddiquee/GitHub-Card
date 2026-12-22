@@ -51,3 +51,14 @@ test('same public card URL follows commits to the profile README',async t=>{
   assert.match(next,/TestProject/)
   assert.doesNotMatch(next,/Blockquote/)
 })
+
+import {profileDraft} from '../lib/cover.mjs'
+test('setup retains the original links and portfolio, without keeping the old image',()=>{
+  const end='[work](https://example.com) · email@address.com\n\n---\n\n### Portfolio\n\n![work](image.jpg)'
+  const old='## Me\n\n<picture>\n<img src="https://gitcommitcard.netlify.app/api?card=galaxy">\n</picture>\n\nAbout me\n\n'+end.replace('---','<br clear="both"/>\n\n---')
+  assert.deepEqual(profileDraft(old),{intro:'## Me\n\nAbout me',after:end})
+  assert.deepEqual(profileDraft(file(source)),{intro:source,after:'[contact](https://example.com)'})
+  assert.equal(profileDraft(old.replace('gitcommitcard.netlify.app','example.com')),null)
+  assert.equal(profileDraft(old.replace('About me','<!-- unrelated comment -->')),null)
+  assert.equal(profileDraft('arbitrary README without a known illustration'),null)
+})

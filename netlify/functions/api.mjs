@@ -1,4 +1,4 @@
-import {coverSource,coverText} from '../../lib/cover.mjs'
+import {coverSource,coverText,profileDraft} from '../../lib/cover.mjs'
 import {parseBio} from '../../public/readme.mjs'
 import {liveStore,validId} from '../../lib/storage.mjs'
 import {read,userOK,lcOK} from '../../public/model.mjs'
@@ -180,13 +180,14 @@ async function loadPublic(u) {
     commits:sums?.user?Object.values(sums.user).reduce((s,v)=>s+v.totalCommitContributions,0):null
   }
 }
-async function publicBio(u,freeform=false) {
+async function publicBio(u,freeform=false,setup=false) {
   const query=`query($u:String!){repository(owner:$u,name:$u){
     isPrivate object(expression:"HEAD:README.md"){... on Blob{text}}
   }}`
   const {repository}=await gh(query,{u})
   if(repository?.isPrivate!==false||!repository.object?.text)return null
   const md=repository.object.text
+  if(setup)return {draft:profileDraft(md)}
   if(freeform)return coverSource(md)
   if(/<!--\s*orbit:markdown[ \t]*\r?\n/i.test(md))return {markdown:coverSource(md).slice(0,6000)}
   return parseBio(md)
@@ -207,13 +208,14 @@ async function atlas(q,live=false){
   const json=q.get('card')==='data'
   const user=q.get('user')||''
   if(!userOK.test(user)||!lcOK.test(config.lc))return Response.json({error:'Check your username.'},{status:400})
+  const setup=json&&q.get('setup')==='profile'
   const freeform=q.get('text')==='markdown'&&!json
   const fromFile=(freeform||q.get('text')==='readme') && !['side','overlay'].includes(q.get('layout'))
   const [data,solved,source]=await Promise.all([
     
     cached('gh:'+user.toLowerCase(),()=>loadPublic(user)).catch(()=>null),
     config.lc?cached('lc:'+config.lc,()=>lc(config.lc)).catch(()=>null):null,
-    fromFile?publicBio(user,freeform).catch(()=>null):null
+    fromFile?publicBio(user,freeform,setup).catch(()=>null):null
   ])
   const headers={'Cache-Control':data?'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400':'no-store','X-Content-Type-Options':'nosniff'}
   if(!data&&json)return Response.json({error:'Could not load this GitHub profile. Check the username or try again later.'},{headers,status:503})
@@ -223,7 +225,8 @@ async function atlas(q,live=false){
   }
   const result={...data,solved:solved?.All??null}
   if(fromFile&&!freeform){
-    if(source?.markdown!=null)result.markdown=source.markdown
+    if(setup)result.draft=source?.draft??null
+    else if(source?.markdown!=null)result.markdown=source.markdown
     else result.readme=source
   }
   if(json)return Response.json(result,{headers})

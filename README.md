@@ -19,6 +19,8 @@ A GitHub profile editor with a self-contained animated SVG. The editor and Netli
 6. Reopen the live card to change it. Wait for **Saved · live**. The website updates the same image without writing to GitHub. Markdown layout changes such as switching to a right-aligned image need a different embed. GitHub may cache images.
 7. **Get card** without creating a live link exports a snapshot URL. **Download SVG** saves a local copy.
 
+[Make an editable copy of this profile](https://gitcommitcard.netlify.app/?setup=profile&user=Arhaan-Siddiquee). Choose **Create live link** in your own browser. For an existing Orbit Press cover or a recognized legacy galaxy layout, **Copy full README** keeps the sections below the intro. Review the result before replacing the file. For other layouts the editor offers just the intro snippet.
+
 ## Public wallpaper
 
 [Open the public reader](https://gitcommitcard.netlify.app/wall?user=Arhaan-Siddiquee). The reader shows selectable, linked Markdown over a galaxy. It refreshes from the public profile repository's root README.md. No fixed bio fields are required. Use `/wall?user=USERNAME` or `/wall?live=PUBLIC_CARD_ID` to follow saved planet settings. Never share an editor URL containing an edit key.
