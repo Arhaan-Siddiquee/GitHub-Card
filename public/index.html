@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Press — GitHub profile card studio</title>
+<meta name="description" content="Turn your GitHub projects into a custom galaxy. Design a profile, drag your planets and copy a live README card.">
+<link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<header><div class="brand"><svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><circle cx="23" cy="19" r="16" fill="#e44723"/><ellipse cx="23" cy="19" rx="24" ry="6" transform="rotate(-31 23 19)" stroke="#191918" stroke-width="2.2" fill="none"/></svg>Orbit <i>Press</i></div>
+<a href="https://github.com/Arhaan-Siddiquee/GitHub-Card" target="_blank" rel="noopener">GitHub ↗</a>
+<button id="share">Copy edit link</button><button class="primary" id="get">Get card ↗</button>
+</header>
+<main>
+<section id="desk">
+  <div class="row"><span class="micro"><b>01</b> &nbsp; PRINT PREVIEW</span>
+    <div class="switch"><button id="wide" aria-pressed="true">Desktop</button><button id="narrow" aria-pressed="false">Mobile</button></div>
+  </div>
+  <div id="mount"><div id="art"><img id="preview" alt="Your GitHub card preview"><div id="handles"></div></div></div>
+  <div class="row" id="caption"><span id="status" role="status">Preparing preview…</span><button id="save">Download SVG ↓</button></div>
+  <p class="help">Drag a planet to move it. Select it to change its project or finish. Arrow keys move the selected planet.</p>
+</section>
+<aside>
+  <h1>Make it <i>yours.</i></h1>
+  <form id="lookup">
+    <label>GitHub username<input id="user" required maxlength="39" autocomplete="off" spellcheck="false" pattern="[a-zA-Z0-9\-]+"></label>
+    <label>LeetCode <em>optional</em><input id="lc" maxlength="39" autocomplete="off" spellcheck="false" pattern="[a-zA-Z0-9_\-]*"></label>
+    <button class="primary" id="load">Load profile</button>
+  </form>
+  <p id="hint" role="status"></p>
+  <nav><button aria-pressed="true" data-tab="projects">Planets</button><button data-tab="profile" aria-pressed="false">Bio</button><button data-tab="finish" aria-pressed="false">Finish</button></nav>
+  <section id="projects">
+    <div class="row"><span class="micro" id="count"></span><button id="reset">Use GitHub pins ↺</button></div>
+    <div id="slots"></div>
+    <section id="edit">
+      <label>Repository<input id="repo" list="repos" maxlength="100" autocomplete="off" spellcheck="false"></label>
+      <datalist id="repos"></datalist>
+      <p class="help">Choose a public repo or type its name.</p>
+      <div class="pair">
+        <label>Surface<select id="style"><option value="ice">Glacier</option><option value="ring">Rings</option><option value="bands">Banded</option><option value="sun">Solar</option></select></label>
+        <label>Tint<input type="color" id="color"></label>
+      </div>
+      <label>Radius <output id="radius"></output><input type="range" min="8" max="24" id="size"></label>
+      <div class="row"><button id="align">Reset position</button><button id="remove">Remove planet</button></div>
+    </section>
+    <button id="add">+ Add a planet</button>
+  </section>
+  <section id="profile" hidden>
+    <label>Display name<input id="name"></label><label>Introduction<textarea id="bio" rows="3"></textarea></label>
+    <label>Second paragraph<textarea id="line" rows="3"></textarea></label>
+    <label>Lately <em>up to 3 lines</em><textarea id="lately" rows="4"></textarea></label>
+    <label>Stack <em>comma-separated</em><textarea id="stack" rows="2"></textarea></label>
+    <label>Sign-off<input id="note"></label>
+  </section>
+  <section id="finish" hidden>
+    <label>Language strip<select id="ink"><option value="0">Ivory paper</option><option value="1">Black paper</option></select></label>
+    <label><input type="checkbox" id="motion"> Animate planets, stars and meteors</label>
+    <p class="help">The four swatches show the largest languages by bytes across up to 100 recently pushed public, non-fork repos. Each repo contributes its top 12 languages. Rounded shares can total less than 100%.</p>
+    <p class="help">Commit counts use GitHub’s contribution totals. Add your LeetCode username and reload to include solved problems when available.</p>
+  </section>
+</aside>
+</main>
+<dialog id="export"><div class="row"><h2>Get your <i>card.</i></h2><button id="close" aria-label="Close">✕</button></div>
+<p>Paste this in your GitHub profile README. It switches layouts on small screens. Keep clickable contact links below the image.</p>
+<textarea id="snippet" readonly rows="5" aria-label="README snippet"></textarea>
+<div class="actions"><button class="primary" id="copy">Copy README</button><button id="link">Copy image URL</button><a id="open" target="_blank" rel="noopener">View SVG ↗</a></div>
+<p class="help">Links include your text and settings. Only enter public information. Save the edit link to make changes later, then replace the old snippet. GitHub may cache stats.</p>
+<div id="feedback" role="status"></div></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="./studio.mjs"></script>
+</body></html>

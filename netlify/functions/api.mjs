@@ -1,4 +1,6 @@
-// GET /api?user=&lc=&card=profile|galaxy&theme=auto|dark|light&accent=hex
+import {read,userOK,lcOK} from '../../public/model.mjs'
+import {render} from '../../public/card.mjs'
+// GET /api?user=&lc=&card=profile|galaxy|atlas|data&theme=auto|dark|light&accent=hex
 // profile text params: bio, stack, lately, note, foot
 const R = /^[\w-]{1,39}$/;
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -34,7 +36,7 @@ const rng = s => {
 
 const gh = (query, variables) =>
   fetch('https://api.github.com/graphql', {
-    method: 'POST',
+    method: 'POST', signal: AbortSignal.timeout(4200),
     headers: { Authorization: 'bearer ' + process.env.GH_TOKEN, 'Content-Type': 'application/json', 'User-Agent': 'readme-stats' },
     body: JSON.stringify({ query, variables })
   }).then(r => r.json()).then(j => { if (j.errors || !j.data) throw 0; return j.data; });
@@ -54,7 +56,7 @@ const repos = u => gh(
 
 const lc = u =>
   fetch('https://leetcode.com/graphql', {
-    method: 'POST',
+    method: 'POST', signal: AbortSignal.timeout(4200),
     headers: { 'Content-Type': 'application/json', Referer: 'https://leetcode.com', 'User-Agent': 'Mozilla/5.0 (compatible; readme-stats)' },
     body: JSON.stringify({ query: 'query($u:String!){matchedUser(username:$u){submitStatsGlobal{acSubmissionNum{difficulty count}}}}', variables: { u } })
   }).then(r => r.json()).then(j => Object.fromEntries(j.data.matchedUser.submitStatsGlobal.acSubmissionNum.map(d => [d.difficulty, d.count])));
@@ -132,9 +134,70 @@ function galaxy(u, c, d, k, style) {
   return svg(W, H, o, style, SANS);
 }
 
+// The public JSON route returns only the fields needed by the editor.
+// Use one contribution query with year aliases, independent of the card layout.
+const memo = new Map()
+function cached(key,load) {
+  const existing=memo.get(key)
+  if(existing?.until>Date.now())return existing.value
+  const value=load().catch(error=>{memo.delete(key);throw error})
+  if(memo.size>=100)memo.delete(memo.keys().next().value)
+  memo.set(key,{value,until:Date.now()+900000})
+  return value
+}
+async function loadPublic(u) {
+  const query=`query($u:String!){user(login:$u){
+    name bio createdAt
+    pinnedItems(first:6,types:REPOSITORY){nodes{...on Repository{name isPrivate}}}
+    repositories(privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,first:100,orderBy:{field:PUSHED_AT,direction:DESC}){
+      totalCount nodes{name languages(first:12,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}
+    }
+  }}`
+  const {user}=await gh(query,{u})
+  if(!user)throw Error('No public profile')
+  const bytes=new Map()
+  let total=0
+  for(const repo of user.repositories.nodes){
+    for(const {node,size} of repo.languages.edges){
+      bytes.set(node.name,(bytes.get(node.name)||0)+size)
+      total+=size
+    }
+  }
+  const langs=total?[...bytes].sort((a,b)=>b[1]-a[1]).slice(0,4)
+    .map(([name,n])=>({name,pct:Math.round(n*1000/total)/10})):[]
+  const start=Math.max(2007,new Date(user.createdAt).getUTCFullYear())
+  const years=[]
+  for(let y=start;y<=new Date().getUTCFullYear();y++)
+    years.push(`y${y}:contributionsCollection(from:"${y}-01-01T00:00:00Z",to:"${y}-12-31T23:59:59Z"){totalCommitContributions}`)
+  const sums=years.length?await gh(`query($u:String!){user(login:$u){${years.join(' ')}}}`,{u}).catch(()=>null):null
+  return {
+    name:user.name,bio:user.bio,langs,count:user.repositories.totalCount,
+    pins:user.pinnedItems.nodes.filter(n=>n&&!n.isPrivate).map(n=>n.name),
+    repos:user.repositories.nodes.map(n=>n.name),
+    commits:sums?.user?Object.values(sums.user).reduce((s,v)=>s+v.totalCommitContributions,0):null
+  }
+}
+async function atlas(q){
+  const config=read(q)
+  const json=q.get('card')==='data'
+  const user=q.get('user')||''
+  if(!userOK.test(user)||!lcOK.test(config.lc))return Response.json({error:'Check your username.'},{status:400})
+  const [data,solved]=await Promise.all([
+    cached('gh:'+user.toLowerCase(),()=>loadPublic(user)).catch(()=>null),
+    config.lc?cached('lc:'+config.lc,()=>lc(config.lc)).catch(()=>null):null
+  ])
+  const headers={'Cache-Control':data?'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400':'no-store','X-Content-Type-Options':'nosniff'}
+  if(!data&&json)return Response.json({error:'Could not load this GitHub profile. Check the username or try again later.'},{headers,status:503})
+  const result={...data,solved:solved?.All??null}
+  if(json)return Response.json(result,{headers})
+  const card=read(q,result)
+  return new Response(render(card,result),{headers:{...headers,'Content-Type':'image/svg+xml; charset=utf-8'}})
+}
+
 export default async req => {
   const q = new URL(req.url).searchParams, g = k => q.get(k) || '';
   const u = g('user'), l = g('lc'), th = g('theme'), ac = g('accent'), card = g('card');
+  if (card === 'atlas' || card === 'data') return atlas(q);
   const x = /^[0-9a-f]{3,6}$/i.test(ac) ? '#' + ac : '';
   const style = th == 'dark' ? css(P.dark, x) : th == 'light' ? css(P.light, x)
     : css(P.light, x) + `@media(prefers-color-scheme:dark){${css(P.dark, x)}}`;
