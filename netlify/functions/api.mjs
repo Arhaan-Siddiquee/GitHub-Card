@@ -140,7 +140,7 @@ function galaxy(u, c, d, k, style) {
 
 // Lo-fi bento patch grid. All text is escaped before entering the SVG.
 function bento(u,data,q){
-  const W=1200,H=760,projects=Array.isArray(data.projects)?data.projects:[];
+  const W=800,H=1160,projects=Array.isArray(data.projects)?data.projects:[];
   const safe=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   const clip=(s,n)=>[...String(s||'')].slice(0,n).join('');
   const wrapText=(s,n)=>{const words=String(s||'').trim().split(/\\s+/);const lines=[];let line='';for(const word of words){if(line&&line.length+word.length+1>n){lines.push(line);line=word}else line+=(line?' ':'')+word}if(line)lines.push(line);return lines};
@@ -148,20 +148,20 @@ function bento(u,data,q){
   const selected=overrides.length?overrides.map(v=>{const p=projects.find(x=>x.name===v.repo);return p?{...p,label:v.label||p.name,description:v.description??p.description}:null}).filter(Boolean):projects.slice(0,12).map(p=>({...p,label:p.name}));
   const pinned=new Set(data.pins||[]);
   const bg='#0d1117',panel='#20262d',border='#3a424b',muted='#9aa4ae',bright='#e6edf3';
-  let out=`<rect width="${W}" height="${H}" rx="28" fill="${bg}"/><rect x="18" y="18" width="1164" height="724" rx="22" fill="none" stroke="#333b45" stroke-width="2"/>`;
-  out+=`<text x="56" y="72" fill="${bright}" font-family="Arial,sans-serif" font-size="31" font-weight="700" letter-spacing="-.8">THE LO-FI BENTO PATCH GRID</text>`;
-  out+=`<text x="58" y="108" fill="${muted}" font-family="Arial,sans-serif" font-size="19">(${selected.length} PROJECTS)</text><text x="1142" y="72" text-anchor="end" fill="#7d8590" font-family="monospace" font-size="13">@${safe(u)}</text>`;
-  const cols=3,cw=348,ch=112,gx=24,gy=16,x0=54,y0=142;
+  let out=`<rect width="${W}" height="${H}" rx="24" fill="${bg}"/><rect x="12" y="12" width="776" height="1136" rx="19" fill="none" stroke="#333b45" stroke-width="2"/>`;
+  out+=`<text x="34" y="61" fill="${bright}" font-family="Arial,sans-serif" font-size="27" font-weight="700" letter-spacing="-.8">THE LO-FI BENTO PATCH GRID</text>`;
+  out+=`<text x="36" y="94" fill="${muted}" font-family="Arial,sans-serif" font-size="18">(${selected.length} PROJECTS)</text><text x="766" y="61" text-anchor="end" fill="#7d8590" font-family="monospace" font-size="12">@${safe(u)}</text>`;
+  const cols=3,cw=226,ch=210,gx=20,gy=17,x0=34,y0=122;
   selected.forEach((p,i)=>{
     const col=i%cols,row=Math.floor(i/cols),x=x0+col*(cw+gx),y=y0+row*(ch+gy);
     const isPinned=p.pinned||pinned.has(p.name),dot=isPinned?'#56d879':'#727d87';
-    const title=clip(p.label||p.name,27),lang=clip(p.language||'—',18);
-    const descLines=wrapText(p.description||'repository / source code',43).slice(0,1);
-    out+=`<a href="https://github.com/${encodeURIComponent(u)}/${encodeURIComponent(p.name)}" target="_blank"><rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="17" fill="${panel}" stroke="${border}" stroke-width="2"/><circle cx="${x+24}" cy="${y+23}" r="7" fill="${dot}" opacity=".95"/><circle cx="${x+24}" cy="${y+23}" r="12" fill="${dot}" opacity=".10"/><text x="${x+24}" y="${y+58}" fill="${bright}" font-family="monospace" font-size="21" font-weight="700">${safe(title)}</text><text x="${x+24}" y="${y+81}" fill="${muted}" font-family="monospace" font-size="15">(${safe(lang.toLowerCase())})</text><text x="${x+24}" y="${y+101}" fill="#b7c0ca" font-family="monospace" font-size="14">${safe(clip(descLines[0],43))}</text></a>`;
+    const title=clip(p.label||p.name,20),lang=clip(p.language||'—',18);
+    const descLines=wrapText(p.description||'repository / source code',25).slice(0,2);
+    out+=`<a href="https://github.com/${encodeURIComponent(u)}/${encodeURIComponent(p.name)}" target="_blank"><rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="15" fill="${panel}" stroke="${border}" stroke-width="2"/><circle cx="${x+20}" cy="${y+21}" r="6" fill="${dot}" opacity=".95"/><circle cx="${x+20}" cy="${y+21}" r="11" fill="${dot}" opacity=".10"/><text x="${x+17}" y="${y+91}" fill="${bright}" font-family="monospace" font-size="24" font-weight="700">${safe(title)}</text><text x="${x+17}" y="${y+123}" fill="${muted}" font-family="monospace" font-size="18">(${safe(lang.toLowerCase())})</text><text x="${x+17}" y="${y+165}" fill="#b7c0ca" font-family="monospace" font-size="15">${safe(clip(descLines[0],25))}</text><text x="${x+17}" y="${y+187}" fill="#b7c0ca" font-family="monospace" font-size="15">${safe(clip(descLines[1]||'',25))}</text></a>`;
   });
-  const rowCount=Math.max(1,Math.ceil(selected.length/3)),footerY=y0+rowCount*(ch+gy)-gy+24;
+  const rowCount=Math.max(1,Math.ceil(selected.length/3)),footerY=y0+rowCount*(ch+gy)-gy+22;
   const langText=(data.langs||[]).slice(0,5).map(x=>x.name+' '+Math.round(x.pct)+'%').join('  |  ')||'LANGUAGES: loading';
-  out+=`<rect x="54" y="${footerY}" width="1092" height="43" rx="10" fill="#181e25" stroke="${border}"/><text x="74" y="${footerY+27}" fill="#aeb8c3" font-family="monospace" font-size="17">LANGS: [ ${safe(langText)} ]</text>`;
+  out+=`<rect x="34" y="${footerY}" width="712" height="43" rx="9" fill="#181e25" stroke="${border}"/><text x="48" y="${footerY+27}" fill="#aeb8c3" font-family="monospace" font-size="14">LANGS: [ ${safe(langText)} ]</text>`;
   return svg(W,H,out,`text{dominant-baseline:auto}a{cursor:pointer}a:hover rect{stroke:#7d8792;stroke-width:2.5}`,SANS,16);
 }
 
