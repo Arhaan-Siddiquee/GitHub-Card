@@ -143,7 +143,7 @@ function bento(u,data,q){
   const W=800,H=1160,projects=Array.isArray(data.projects)?data.projects:[];
   const safe=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   const clip=(s,n)=>[...String(s||'')].slice(0,n).join('');
-  const wrapText=(s,n)=>{const words=String(s||'').trim().split(/\\s+/);const lines=[];let line='';for(const word of words){if(line&&line.length+word.length+1>n){lines.push(line);line=word}else line+=(line?' ':'')+word}if(line)lines.push(line);return lines};
+  const wrapText=(s,n)=>{const words=String(s||'').trim().split(/\s+/);const lines=[];let line='';for(const word of words){if(line&&line.length+word.length+1>n){lines.push(line);line=word}else line+=(line?' ':'')+word}if(line)lines.push(line);return lines};
   const overrides=q.getAll('item').slice(0,12).map(v=>{const [repo,label,description]=v.split('|');return {repo,label,description}});
   const selected=overrides.length?overrides.map(v=>{const p=projects.find(x=>x.name===v.repo);return p?{...p,label:v.label||p.name,description:v.description??p.description}:null}).filter(Boolean):projects.slice(0,12).map(p=>({...p,label:p.name}));
   const pinned=new Set(data.pins||[]);
