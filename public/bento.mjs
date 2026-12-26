@@ -5,7 +5,23 @@ function markdownInline(s){return esc(s).replace(/\x60([^\x60]+)\x60/g,'<code>$1
 function markdownHtml(source){const lines=String(source||'').replace(/\r/g,'').split('\n'),out=[];let para=[],list=false;const flush=()=>{if(para.length){out.push('<p>'+markdownInline(para.join(' '))+'</p>');para=[]}},close=()=>{if(list){out.push('</ul>');list=false}};for(const line of lines){const s=line.trim();if(!s){flush();close();continue}const h=s.match(/^(#{1,4})\s+(.+)/);if(h){flush();close();const n=Math.min(4,h[1].length+1);out.push('<h'+n+'>'+markdownInline(h[2])+'</h'+n+'>');continue}if(/^[-*]\s+/.test(s)){flush();if(!list){out.push('<ul>');list=true}out.push('<li>'+markdownInline(s.replace(/^[-*]\s+/,''))+'</li>');continue}if(/^<br\b/i.test(s)||/^<a\b/i.test(s))continue;close();para.push(s)}flush();close();return out.join('')}
 function params(){const q=new URLSearchParams({card:'bento',user,cols:cols()});for(const p of repos){const pos=positions.get(p.name)||{x:0,y:0},e=edits.get(p.name)||{};q.append('item',JSON.stringify([p.name,e.label||'',e.description||'',pos.x,pos.y]))}return q}
 function tileUrl(p){const e=edits.get(p.name)||{};return 'https://gitcommitcard.netlify.app/api?'+new URLSearchParams({card:'bento',user,tile:p.name,label:e.label||p.name,description:e.description||p.description||''})}
-function rightTable(){const maxY=Math.max(0,...repos.map(p=>(positions.get(p.name)||{y:0}).y)),grid=Array.from({length:maxY+1},()=>Array(3).fill(''));for(const p of [...repos].sort((a,b)=>{const A=positions.get(a.name)||{x:0,y:0},B=positions.get(b.name)||{x:0,y:0};return A.y-B.y||A.x-B.x})){const pos=positions.get(p.name)||{x:0,y:0},e=edits.get(p.name)||{},x=Math.max(0,Math.min(2,Math.round(pos.x/Math.max(1,cols()-1)*2))),w=Math.max(1,Math.min(3,Number(e.width)||1));let y=pos.y;while(!grid[y])grid[y]=Array(3).fill('');let start=x;if(start+w>3)start=3-w;while(grid[y].slice(start,start+w).some(Boolean)){y++;if(!grid[y])grid[y]=Array(3).fill('')}const href='https://github.com/'+encodeURIComponent(user)+'/'+encodeURIComponent(p.name),img=tileUrl(p);grid[y][start]='<td colspan="'+w+'" width="'+(w/3*100)+'%" valign="top"><a href="'+href+'"><img src="'+img+'" width="100%" alt="'+esc(e.label||p.name)+'"></a></td>';for(let k=1;k<w;k++)grid[y][start+k]='__covered__'}return '<table width="100%" border="0" cellpadding="3" cellspacing="0"><tbody>'+grid.map(row=>'<tr>'+row.map(cell=>cell==='__covered__'?'':cell||'<td width="33%"></td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function rightTable(){
+const grid=[];
+for(const p of [...repos].sort((a,b)=>{const A=positions.get(a.name)||{x:0,y:0},B=positions.get(b.name)||{x:0,y:0};return A.y-B.y||A.x-B.x})){
+const pos=positions.get(p.name)||{x:0,y:0},e=edits.get(p.name)||{};
+const x=Math.max(0,Math.min(1,Math.round(pos.x/Math.max(1,cols()-1))));
+const span=Math.max(1,Math.min(2,Number(e.width)>1?2:1));
+const start=span===2?0:x;
+let y=Math.max(0,pos.y);
+while(!grid[y])grid[y]=['',''];
+while(grid[y].slice(start,start+span).some(Boolean)){y++;if(!grid[y])grid[y]=['','']}
+const href='https://github.com/'+encodeURIComponent(user)+'/'+encodeURIComponent(p.name);
+const img=tileUrl(p),width=span===2?300:150;
+grid[y][start]='<td width="'+(span===2?'100%':'50%')+'" valign="top" align="left"><a href="'+href+'"><img src="'+img+'" width="'+width+'" alt="'+esc(e.label||p.name)+'"></a></td>';
+if(span===2)grid[y][1]='__covered__';
+}
+return '<table width="100%" border="0" cellpadding="2" cellspacing="0"><tbody>'+grid.map(row=>'<tr>'+row.map(cell=>cell==='__covered__'?'':cell||'<td width="50%"></td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
 function snippet(){const left=markdownHtml($('about').value);return '<table width="100%" border="0" cellpadding="0" cellspacing="0"><tbody><tr><td width="47%" valign="top">'+left+'</td><td width="53%" valign="top">'+rightTable()+'</td></tr></tbody></table>'}
 function render(){ensurePositions();$('snippet').value=repos.length?snippet():'';$('count').textContent=repos.length+' selected';renderCanvas();renderEditor();renderAbout();updateAvailable()}
 function renderAbout(){$('about-preview').innerHTML=markdownHtml($('about').value);$('snippet').value=repos.length?snippet():''}
