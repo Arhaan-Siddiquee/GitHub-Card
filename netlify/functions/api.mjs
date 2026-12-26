@@ -140,30 +140,19 @@ function galaxy(u, c, d, k, style) {
 
 // Compact Lo-fi bento patch grid. Cards and GitHub marks link to their repositories.
 function bento(u,data,q){
-  const projects=Array.isArray(data.projects)?data.projects:[];
-  const safe=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-  const clip=(s,n)=>[...String(s||'')].slice(0,n).join('');
-  const wrapText=(s,n)=>{const words=String(s||'').trim().split(/\s+/);const lines=[];let line='';for(const word of words){if(line&&line.length+word.length+1>n){lines.push(line);line=word}else line+=(line?' ':'')+word}if(line)lines.push(line);return lines};
-  const overrides=q.getAll('item').slice(0,12).map(v=>{const [repo,label,description]=v.split('|');return {repo,label,description}});
-  const selected=overrides.length?overrides.map(v=>{const p=projects.find(x=>x.name===v.repo);return p?{...p,label:v.label||p.name,description:v.description??p.description}:null}).filter(Boolean):projects.slice(0,12).map(p=>({...p,label:p.name}));
-  const W=800,cols=3,cw=226,ch=100,gx=20,gy=12,x0=34,y0=24;
-  const rows=Math.max(1,Math.ceil(selected.length/cols)),footerY=y0+rows*(ch+gy)-gy+17,H=footerY+54;
-  const panel='#20262d',border='#3a424b',muted='#9aa4ae',bright='#e6edf3';
-  let out=`<rect width="${W}" height="${H}" fill="#0d1117"/>`;
-  selected.forEach((p,i)=>{
-    const col=i%cols,row=Math.floor(i/cols),x=x0+col*(cw+gx),y=y0+row*(ch+gy);
-    const dot=p.pinned?'#56d879':'#727d87',url='https://github.com/'+encodeURIComponent(u)+'/'+encodeURIComponent(p.name);
-    const title=clip(p.label||p.name,18),lang=clip(p.language||'—',16);
-    const desc=clip(wrapText(p.description||'repository / source code',31)[0]||'',31);
-    out+=`<a href="${url}" target="_blank" rel="noopener"><rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="13" fill="${panel}" stroke="${border}" stroke-width="1.5"/><circle cx="${x+17}" cy="${y+17}" r="5" fill="${dot}"/><text x="${x+15}" y="${y+45}" fill="${bright}" font-family="monospace" font-size="16" font-weight="700">${safe(title)}</text><text x="${x+15}" y="${y+65}" fill="${muted}" font-family="monospace" font-size="12">(${safe(lang.toLowerCase())})</text><text x="${x+15}" y="${y+85}" fill="#b7c0ca" font-family="monospace" font-size="10.5">${safe(desc)}</text><g transform="translate(${x+cw-29} ${y+8})"><circle cx="10" cy="10" r="10" fill="#303944"/><path transform="translate(3.3 3.2) scale(.56)" fill="#e6edf3" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2.1c-3.2.7-3.88-1.35-3.88-1.35-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.77.12 3.06.74.81 1.18 1.84 1.18 3.1 0 4.43-2.7 5.4-5.27 5.69.42.37.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></g></a>`;
-  });
-  const langText=(data.langs||[]).slice(0,4).map(x=>x.name+' '+Math.round(x.pct)+'%').join('  |  ')||'LANGUAGES: —';
-  out+=`<rect x="34" y="${footerY}" width="712" height="31" rx="7" fill="#181e25" stroke="${border}"/><text x="47" y="${footerY+20}" fill="#aeb8c3" font-family="monospace" font-size="11.5">LANGS: [ ${safe(langText)} ]</text>`;
-  return svg(W,H,out,`a{cursor:pointer}a:hover rect{stroke:#7d8792;stroke-width:2.5}`,SANS,14);
+const projects=data.projects||[],safe=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clip=(s,n)=>[...String(s||'')].slice(0,n).join(''),wrapText=(s,n)=>{const a=String(s||'').trim().split(/\s+/),r=[];let l='';for(const w of a){if(l&&l.length+w.length+1>n){r.push(l);l=w}else l+=(l?' ':'')+w}if(l)r.push(l);return r};
+const overrides=q.getAll('item').slice(0,12).map(v=>{const [repo,label,description]=v.split('|');return{repo,label,description}});
+const selected=overrides.length?overrides.map(v=>{const p=projects.find(x=>x.name===v.repo);return p?{...p,label:v.label||p.name,description:v.description??p.description}:null}).filter(Boolean):projects.slice(0,12).map(p=>({...p,label:p.name}));
+const tile=q.get('tile');
+if(tile){const p=selected.find(x=>x.name===tile)||projects.find(x=>x.name===tile);if(!p)return svg(280,112,'','');const label=q.get('label')||p.label||p.name,desc=clip(wrapText(q.get('description')||p.description||'repository / source code',34)[0]||'',34);const body=`<rect x="1" y="1" width="278" height="110" rx="13" fill="#20262d" stroke="#3a424b" stroke-width="1.5"/><circle cx="19" cy="18" r="5" fill="${p.pinned?'#56d879':'#727d87'}"/><text x="15" y="47" fill="#e6edf3" font-family="monospace" font-size="16" font-weight="700">${safe(clip(label,22))}</text><text x="15" y="68" fill="#9aa4ae" font-family="monospace" font-size="12">(${safe((p.language||'—').toLowerCase())})</text><text x="15" y="91" fill="#b7c0ca" font-family="monospace" font-size="10.5">${safe(desc)}</text>`;return svg(280,112,body,'')}
+const W=800,cols=Math.max(2,Math.min(4,Number(q.get('cols'))||3)),stair=q.get('layout')==='staircase',gap=14,offset=stair?20:0,cw=Math.floor((W-68-offset-(cols-1)*gap)/cols),ch=100,gy=12,x0=34,y0=24,rows=Math.max(1,Math.ceil(selected.length/cols)),footerY=y0+rows*(ch+gy)-gy+17,H=footerY+54;
+let out=`<rect width="${W}" height="${H}" fill="#0d1117"/>`;
+selected.forEach((p,i)=>{const col=i%cols,row=Math.floor(i/cols),x=x0+col*(cw+gap)+(stair&&row%2?offset:0),y=y0+row*(ch+gy),title=clip(p.label||p.name,Math.max(12,Math.floor((cw-30)/9))),lang=clip(p.language||'—',16),desc=clip(wrapText(p.description||'repository / source code',Math.max(20,Math.floor((cw-30)/6.2)))[0]||'',Math.max(20,Math.floor((cw-30)/6.2)));out+=`<a href="https://github.com/${encodeURIComponent(u)}/${encodeURIComponent(p.name)}" target="_blank" rel="noopener"><rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="13" fill="#20262d" stroke="#3a424b" stroke-width="1.5"/><circle cx="${x+17}" cy="${y+17}" r="5" fill="${p.pinned?'#56d879':'#727d87'}"/><text x="${x+15}" y="${y+45}" fill="#e6edf3" font-family="monospace" font-size="16" font-weight="700">${safe(title)}</text><text x="${x+15}" y="${y+65}" fill="#9aa4ae" font-family="monospace" font-size="12">(${safe(lang.toLowerCase())})</text><text x="${x+15}" y="${y+85}" fill="#b7c0ca" font-family="monospace" font-size="10.5">${safe(desc)}</text></a>`});
+const langText=(data.langs||[]).slice(0,4).map(x=>x.name+' '+Math.round(x.pct)+'%').join('  |  ')||'LANGUAGES: —';
+out+=`<rect x="34" y="${footerY}" width="732" height="31" rx="7" fill="#181e25" stroke="#3a424b"/><text x="47" y="${footerY+20}" fill="#aeb8c3" font-family="monospace" font-size="11.5">LANGS: [ ${safe(langText)} ]</text>`;
+return svg(W,H,out,`a{cursor:pointer}a:hover rect{stroke:#7d8792;stroke-width:2.5}`,SANS,14)
 }
-
-// The public JSON route returns only the fields needed by the editor.
-// Use one contribution query with year aliases, independent of the card layout.
+// Small in-memory cache for GitHub and LeetCode responses.
 const memo = new Map()
 function cached(key,load) {
   const existing=memo.get(key)
@@ -173,6 +162,7 @@ function cached(key,load) {
   memo.set(key,{value,until:Date.now()+900000})
   return value
 }
+
 async function loadPublic(u) {
   const query=`query($u:String!){user(login:$u){
     name bio createdAt
