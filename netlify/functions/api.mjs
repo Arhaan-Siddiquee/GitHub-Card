@@ -128,7 +128,7 @@ async function loadPublic(u) {
       totalCount nodes{name description primaryLanguage{name} languages(first:12,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}
     }
   } repository(owner:$u,name:$u){object(expression:"HEAD:README.md"){... on Blob{text}}}}`
-  const {user}=await gh(query,{u})
+  const {user,repository}=await gh(query,{u})
   if(!user)throw Error('No public profile')
   const bytes=new Map()
   let total=0
@@ -145,7 +145,7 @@ async function loadPublic(u) {
   for(let y=start;y<=new Date().getUTCFullYear();y++)
     years.push(`y${y}:contributionsCollection(from:"${y}-01-01T00:00:00Z",to:"${y}-12-31T23:59:59Z"){totalCommitContributions}`)
   const sums=years.length?await gh(`query($u:String!){user(login:$u){${years.join(' ')}}}`,{u}).catch(()=>null):null
-  const rawIntro=user.repository?.object?.text||'';
+  const rawIntro=repository?.object?.text||'';
   const intro=rawIntro
     .replace(/<a\b[^>]*>\s*<img\b(?=[^>]*(?:orbit|galaxy))[^>]*>\s*<\/a>/gi,'')
     .replace(/<br\s+clear=["']both["']\s*\/?>/gi,'')
