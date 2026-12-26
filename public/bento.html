@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bento Studio — GitHub Card</title><meta name="description" content="Build a lo-fi bento grid of your GitHub projects for your profile README.">
+<link rel="stylesheet" href="./bento.css"></head><body>
+<header><a class="brand" href="./">GITHUB CARD <span>/ BENTO STUDIO</span></a><div><a href="./">Orbit Press</a><button id="copy" class="primary">Copy README snippet</button></div></header>
+<main><section class="preview"><div class="topline"><div><p class="eyebrow">LIVE PREVIEW / SVG</p><h1>Lo-fi bento patch grid</h1></div><span id="status">Loading GitHub projects…</span></div><div class="frame"><img id="preview" alt="Live lo-fi bento grid preview"></div><div class="embed"><label>README image URL<input id="imageUrl" readonly></label><label>Markdown snippet<textarea id="snippet" rows="3" readonly></textarea></label><p>Paste the snippet into your profile README where the galaxy currently lives. The image updates from your public GitHub repositories.</p></div></section>
+<aside><section class="account"><p class="eyebrow">01 / SOURCE</p><label>GitHub username<input id="user" value="Arhaan-Siddiquee" maxlength="39"></label><button id="load">Fetch repositories</button><p class="muted">Public repositories only. Pinned repositories are marked with a green indicator.</p></section>
+<section><div class="section-head"><p class="eyebrow">02 / PATCHES</p><span id="count">0 / 12</span></div><div id="projects"></div></section>
+<section class="footer-note"><p class="eyebrow">03 / FINISH</p><p>Names and descriptions are editable. The source language and repository link remain tied to the selected GitHub project.</p><button id="reset">Reset edits</button></section></aside></main><div id="toast" role="status"></div><script type="module" src="./bento.mjs"></script></body></html>
