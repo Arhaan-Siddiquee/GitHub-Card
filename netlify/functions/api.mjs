@@ -146,12 +146,10 @@ function bento(u,data,q){
   const wrapText=(s,n)=>{const words=String(s||'').trim().split(/\\s+/);const lines=[];let line='';for(const word of words){if(line&&line.length+word.length+1>n){lines.push(line);line=word}else line+=(line?' ':'')+word}if(line)lines.push(line);return lines};
   const overrides=q.getAll('item').slice(0,12).map(v=>{const [repo,label,description]=v.split('|');return {repo,label,description}});
   const selected=overrides.length?overrides.map(v=>{const p=projects.find(x=>x.name===v.repo);return p?{...p,label:v.label||p.name,description:v.description??p.description}:null}).filter(Boolean):projects.slice(0,12).map(p=>({...p,label:p.name}));
-  const W=800,cols=3,cw=226,ch=100,gx=20,gy=12,x0=34,y0=108;
+  const W=800,cols=3,cw=226,ch=100,gx=20,gy=12,x0=34,y0=24;
   const rows=Math.max(1,Math.ceil(selected.length/cols)),footerY=y0+rows*(ch+gy)-gy+17,H=footerY+54;
   const panel='#20262d',border='#3a424b',muted='#9aa4ae',bright='#e6edf3';
-  let out=`<rect width="${W}" height="${H}" rx="22" fill="#0d1117"/><rect x="12" y="12" width="776" height="${H-24}" rx="18" fill="none" stroke="#333b45" stroke-width="2"/>`;
-  out+=`<text x="34" y="51" fill="${bright}" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="-.7">THE LO-FI BENTO PATCH GRID</text>`;
-  out+=`<text x="36" y="78" fill="${muted}" font-family="Arial,sans-serif" font-size="15">(${selected.length} PROJECTS)</text><text x="766" y="50" text-anchor="end" fill="#7d8590" font-family="monospace" font-size="11">@${safe(u)}</text>`;
+  let out=`<rect width="${W}" height="${H}" fill="#0d1117"/>`;
   selected.forEach((p,i)=>{
     const col=i%cols,row=Math.floor(i/cols),x=x0+col*(cw+gx),y=y0+row*(ch+gy);
     const dot=p.pinned?'#56d879':'#727d87',url='https://github.com/'+encodeURIComponent(u)+'/'+encodeURIComponent(p.name);
