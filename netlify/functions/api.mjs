@@ -152,6 +152,17 @@ const langText=(data.langs||[]).slice(0,4).map(x=>x.name+' '+Math.round(x.pct)+'
 out+=`<rect x="34" y="${footerY}" width="732" height="31" rx="7" fill="#181e25" stroke="#3a424b"/><text x="47" y="${footerY+20}" fill="#aeb8c3" font-family="monospace" font-size="11.5">LANGS: [ ${safe(langText)} ]</text>`;
 return svg(W,H,out,`a{cursor:pointer}a:hover rect{stroke:#7d8792;stroke-width:2.5}`,SANS,14)
 }
+// Small in-memory cache for GitHub and LeetCode responses.
+const memo = new Map()
+function cached(key,load) {
+  const existing=memo.get(key)
+  if(existing?.until>Date.now())return existing.value
+  const value=load().catch(error=>{memo.delete(key);throw error})
+  if(memo.size>=100)memo.delete(memo.keys().next().value)
+  memo.set(key,{value,until:Date.now()+900000})
+  return value
+}
+
 async function loadPublic(u) {
   const query=`query($u:String!){user(login:$u){
     name bio createdAt
