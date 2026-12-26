@@ -279,7 +279,7 @@ export default async req => {
     try{return await liveImage(q,await liveStore())}
     catch{return new Response('Card storage unavailable',{status:503})}
   }
-  if (card === 'atlas' || card === 'data') return atlas(q);
+  if (card === 'atlas' || card === 'data' || card === 'bento') return atlas(q);
   const x = /^[0-9a-f]{3,6}$/i.test(ac) ? '#' + ac : '';
   const style = th == 'dark' ? css(P.dark, x) : th == 'light' ? css(P.light, x)
     : css(P.light, x) + `@media(prefers-color-scheme:dark){${css(P.dark, x)}}`;
