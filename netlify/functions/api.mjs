@@ -137,6 +137,34 @@ function galaxy(u, c, d, k, style) {
   return svg(W, H, o, style, SANS);
 }
 
+
+// Lo-fi bento patch grid. All text is escaped before entering the SVG.
+function bento(u,data,q){
+  const W=800,H=1160,projects=Array.isArray(data.projects)?data.projects:[];
+  const safe=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const clip=(s,n)=>[...String(s||'')].slice(0,n).join('');
+  const wrapText=(s,n)=>{const words=String(s||'').trim().split(/\s+/);const lines=[];let line='';for(const word of words){if(line&&line.length+word.length+1>n){lines.push(line);line=word}else line+=(line?' ':'')+word}if(line)lines.push(line);return lines};
+  const overrides=q.getAll('item').slice(0,12).map(v=>{const [repo,label,description]=v.split('|');return {repo,label,description}});
+  const selected=overrides.length?overrides.map(v=>{const p=projects.find(x=>x.name===v.repo);return p?{...p,label:v.label||p.name,description:v.description??p.description}:null}).filter(Boolean):projects.slice(0,12).map(p=>({...p,label:p.name}));
+  const pinned=new Set(data.pins||[]);
+  const bg='#0d1117',panel='#20262d',border='#3a424b',muted='#9aa4ae',bright='#e6edf3';
+  let out=`<rect width="${W}" height="${H}" rx="24" fill="${bg}"/><rect x="12" y="12" width="776" height="1136" rx="19" fill="none" stroke="#333b45" stroke-width="2"/>`;
+  out+=`<text x="34" y="61" fill="${bright}" font-family="Arial,sans-serif" font-size="27" font-weight="700" letter-spacing="-.8">THE LO-FI BENTO PATCH GRID</text>`;
+  out+=`<text x="36" y="94" fill="${muted}" font-family="Arial,sans-serif" font-size="18">(${selected.length} PROJECTS)</text><text x="766" y="61" text-anchor="end" fill="#7d8590" font-family="monospace" font-size="12">@${safe(u)}</text>`;
+  const cols=3,cw=226,ch=210,gx=20,gy=17,x0=34,y0=122;
+  selected.forEach((p,i)=>{
+    const col=i%cols,row=Math.floor(i/cols),x=x0+col*(cw+gx),y=y0+row*(ch+gy);
+    const isPinned=p.pinned||pinned.has(p.name),dot=isPinned?'#56d879':'#727d87';
+    const title=clip(p.label||p.name,20),lang=clip(p.language||'—',18);
+    const descLines=wrapText(p.description||'repository / source code',25).slice(0,2);
+    out+=`<a href="https://github.com/${encodeURIComponent(u)}/${encodeURIComponent(p.name)}" target="_blank"><rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="15" fill="${panel}" stroke="${border}" stroke-width="2"/><circle cx="${x+20}" cy="${y+21}" r="6" fill="${dot}" opacity=".95"/><circle cx="${x+20}" cy="${y+21}" r="11" fill="${dot}" opacity=".10"/><text x="${x+17}" y="${y+91}" fill="${bright}" font-family="monospace" font-size="24" font-weight="700">${safe(title)}</text><text x="${x+17}" y="${y+123}" fill="${muted}" font-family="monospace" font-size="18">(${safe(lang.toLowerCase())})</text><text x="${x+17}" y="${y+165}" fill="#b7c0ca" font-family="monospace" font-size="15">${safe(clip(descLines[0],25))}</text><text x="${x+17}" y="${y+187}" fill="#b7c0ca" font-family="monospace" font-size="15">${safe(clip(descLines[1]||'',25))}</text></a>`;
+  });
+  const rowCount=Math.max(1,Math.ceil(selected.length/3)),footerY=y0+rowCount*(ch+gy)-gy+22;
+  const langText=(data.langs||[]).slice(0,5).map(x=>x.name+' '+Math.round(x.pct)+'%').join('  |  ')||'LANGUAGES: loading';
+  out+=`<rect x="34" y="${footerY}" width="712" height="43" rx="9" fill="#181e25" stroke="${border}"/><text x="48" y="${footerY+27}" fill="#aeb8c3" font-family="monospace" font-size="14">LANGS: [ ${safe(langText)} ]</text>`;
+  return svg(W,H,out,`text{dominant-baseline:auto}a{cursor:pointer}a:hover rect{stroke:#7d8792;stroke-width:2.5}`,SANS,16);
+}
+
 // The public JSON route returns only the fields needed by the editor.
 // Use one contribution query with year aliases, independent of the card layout.
 const memo = new Map()
@@ -151,9 +179,9 @@ function cached(key,load) {
 async function loadPublic(u) {
   const query=`query($u:String!){user(login:$u){
     name bio createdAt
-    pinnedItems(first:6,types:REPOSITORY){nodes{...on Repository{name isPrivate}}}
+    pinnedItems(first:6,types:REPOSITORY){nodes{...on Repository{name isPrivate description primaryLanguage{name}}}}
     repositories(privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,first:100,orderBy:{field:PUSHED_AT,direction:DESC}){
-      totalCount nodes{name languages(first:12,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}
+      totalCount nodes{name description primaryLanguage{name} languages(first:12,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}
     }
   }}`
   const {user}=await gh(query,{u})
@@ -177,6 +205,7 @@ async function loadPublic(u) {
     name:user.name,bio:user.bio,langs,count:user.repositories.totalCount,
     pins:user.pinnedItems.nodes.filter(n=>n&&!n.isPrivate).map(n=>n.name),
     repos:user.repositories.nodes.map(n=>n.name),
+    projects:[...user.pinnedItems.nodes.filter(n=>n&&!n.isPrivate).map(n=>({...n,isPinned:true})),...user.repositories.nodes.map(n=>({...n,isPinned:false}))].filter((n,i,a)=>a.findIndex(x=>x.name===n.name)===i).map(n=>({name:n.name,description:n.description||'',language:n.primaryLanguage?.name||'—',pinned:!!n.isPinned})),
     commits:sums?.user?Object.values(sums.user).reduce((s,v)=>s+v.totalCommitContributions,0):null
   }
 }
@@ -230,6 +259,10 @@ async function atlas(q,live=false){
     else result.readme=source
   }
   if(json)return Response.json(result,{headers})
+  if(q.get('card')==='bento'){
+    if(!data)return new Response('GitHub data unavailable',{status:503,headers});
+    return new Response(bento(user,result,q),{headers:{...headers,'Content-Type':'image/svg+xml; charset=utf-8'}});
+  }
   const card=read(q,result)
   if(source&&!freeform&&source.markdown==null)Object.assign(card,source)
   const body=freeform?source:source?.markdown
@@ -246,7 +279,7 @@ export default async req => {
     try{return await liveImage(q,await liveStore())}
     catch{return new Response('Card storage unavailable',{status:503})}
   }
-  if (card === 'atlas' || card === 'data') return atlas(q);
+  if (card === 'atlas' || card === 'data' || card === 'bento') return atlas(q);
   const x = /^[0-9a-f]{3,6}$/i.test(ac) ? '#' + ac : '';
   const style = th == 'dark' ? css(P.dark, x) : th == 'light' ? css(P.light, x)
     : css(P.light, x) + `@media(prefers-color-scheme:dark){${css(P.dark, x)}}`;

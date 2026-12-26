@@ -1,5 +1,7 @@
 # Orbit Press
 
+A GitHub profile-card studio with an additional **Lo-Fi Bento Patch Grid** mode. Open the [Bento Studio](https://gitcommitcard.netlify.app/bento.html) to fetch up to twelve public repositories, edit their display names and short descriptions, preview the SVG, and copy a README-ready embed. The bento image is served from the same `/api` endpoint and uses the existing server-side GitHub data connection.
+
 <a href="https://gitcommitcard.netlify.app/wall?live=3647bbdd7045650600cbbdf2c15937f901d7e3ba">
   <picture>
     <source media="(max-width: 700px)" srcset="https://gitcommitcard.netlify.app/api?live=3647bbdd7045650600cbbdf2c15937f901d7e3ba&amp;text=markdown&amp;layout=compact">
@@ -68,4 +70,4 @@ node --test test/*.mjs
 netlify dev
 ```
 
-The new endpoints use /api?card=atlas&user=USERNAME and /api?card=data&user=USERNAME. Add layout=compact for the mobile version, ink=1 for dark paper or motion=0 to disable movement. Use the studio to encode custom text and planet parameters. GitHub and the CDN can cache images. The optional LeetCode statistic disappears when unavailable.
+The endpoints use /api?card=atlas&user=USERNAME, /api?card=bento&user=USERNAME, and /api?card=data&user=USERNAME. The bento editor is available at /bento.html. Add layout=compact for the mobile version, ink=1 for dark paper or motion=0 to disable movement. Use the studio to encode custom text and planet parameters. GitHub and the CDN can cache images. The optional LeetCode statistic disappears when unavailable.
