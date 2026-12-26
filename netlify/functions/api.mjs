@@ -127,7 +127,7 @@ async function loadPublic(u) {
     repositories(privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,first:100,orderBy:{field:PUSHED_AT,direction:DESC}){
       totalCount nodes{name description primaryLanguage{name} languages(first:12,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}
     }
-  }}`
+  } repository(owner:$u,name:$u){object(expression:"HEAD:README.md"){... on Blob{text}}}}`
   const {user}=await gh(query,{u})
   if(!user)throw Error('No public profile')
   const bytes=new Map()
@@ -145,8 +145,14 @@ async function loadPublic(u) {
   for(let y=start;y<=new Date().getUTCFullYear();y++)
     years.push(`y${y}:contributionsCollection(from:"${y}-01-01T00:00:00Z",to:"${y}-12-31T23:59:59Z"){totalCommitContributions}`)
   const sums=years.length?await gh(`query($u:String!){user(login:$u){${years.join(' ')}}}`,{u}).catch(()=>null):null
+  const rawIntro=user.repository?.object?.text||'';
+  const intro=rawIntro
+    .replace(/<a\\b[^>]*>\\s*<img\\b(?=[^>]*(?:orbit|galaxy))[^>]*>\\s*<\\/a>/gi,'')
+    .replace(/<br\\s+clear=["']both["']\\s*\\/?>/gi,'')
+    .split(/^\\s*(?:-{3,}|\\*{3,})\\s*$/m)[0].trim();
   return {
     name:user.name,bio:user.bio,langs,count:user.repositories.totalCount,
+    intro,
     pins:user.pinnedItems.nodes.filter(n=>n&&!n.isPrivate).map(n=>n.name),
     repos:user.repositories.nodes.map(n=>n.name),
     projects:[...user.pinnedItems.nodes.filter(n=>n&&!n.isPrivate).map(n=>({...n,isPinned:true})),...user.repositories.nodes.map(n=>({...n,isPinned:false}))].filter((n,i,a)=>a.findIndex(x=>x.name===n.name)===i).map(n=>({name:n.name,description:n.description||'',language:n.primaryLanguage?.name||'—',pinned:!!n.isPinned})),
