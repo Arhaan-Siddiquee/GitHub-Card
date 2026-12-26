@@ -3,7 +3,7 @@ import {parseBio} from '../../public/readme.mjs'
 import {liveStore,validId} from '../../lib/storage.mjs'
 import {read,userOK,lcOK} from '../../public/model.mjs'
 import {render} from '../../public/card.mjs'
-// GET /api?user=&lc=&card=profile|galaxy|atlas|data&theme=auto|dark|light&accent=hex
+// GET /api?user=&lc=&card=profile|atlas|data|bento&theme=auto|dark|light&accent=hex
 // profile text params: bio, stack, lately, note, foot
 const R = /^[\w-]{1,39}$/;
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -53,10 +53,6 @@ async function commits(u) {
   return d.reduce((s, r) => { const c = r.user.contributionsCollection; return s + c.totalCommitContributions + c.restrictedContributionsCount; }, 0);
 }
 
-const repos = u => gh(
-  'query($u:String!){user(login:$u){pinnedItems(first:6,types:REPOSITORY){nodes{...on Repository{name primaryLanguage{color}}}}repositories(privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,first:100,orderBy:{field:PUSHED_AT,direction:DESC}){totalCount nodes{languages(first:3,orderBy:{field:SIZE,direction:DESC}){edges{size node{name color}}}}}}}',
-  { u }).then(d => d.user);
-
 const lc = u =>
   fetch('https://leetcode.com/graphql', {
     method: 'POST', signal: AbortSignal.timeout(4200),
@@ -100,43 +96,6 @@ function profile(u, c, k, g, style) {
     o + (g('foot') ? T(756, H - 28, 'm', g('foot'), 'text-anchor="end" font-size="11"') : '');
   return svg(W, H, o, style);
 }
-
-function galaxy(u, c, d, k, style) {
-  const W = 440, H = 440, cx = 220, cy = 180, r = rng(u);
-  const pal = ['#58a6ff', '#8b9eff', '#e3b341', '#7d8590'];
-  let dust = '';
-  for (let i = 0; i < 130; i++) {
-    const a = r() * 6.283, s = Math.pow(r(), .7) * 175;
-    const tw = i % 3 ? '' : ` style="animation:w ${(2 + r() * 3).toFixed(1)}s ease-in-out ${(-r() * 4).toFixed(1)}s infinite"`;
-    dust += `<circle cx="${(cx + Math.cos(a) * s).toFixed(1)}" cy="${(cy + Math.sin(a) * s).toFixed(1)}" r="${(.6 + r() * 1.2).toFixed(1)}" fill="${pal[i % 4]}" opacity="${(.25 + r() * .5).toFixed(2)}"${tw}/>`;
-  }
-  let o = `<g style="transform-origin:${cx}px ${cy}px;animation:o 240s linear infinite">${dust}</g>` +
-    `<ellipse cx="${cx}" cy="${cy}" rx="36" ry="17" fill="#8b9eff" opacity=".16" style="animation:p 5s ease-in-out infinite"/><circle class="t" cx="${cx}" cy="${cy}" r="4"/>`;
-  const N = d.pinnedItems.nodes, n = N.length;
-  N.forEach((x, i) => {
-    const a = -1.3 + i * 6.283 / n + (r() - .5) * .3, s = .62 + r() * .3;
-    const px = (cx + Math.cos(a) * 140 * s).toFixed(1), py = (cy + Math.sin(a) * 125 * s).toFixed(1), col = COL(x.primaryLanguage?.color);
-    o += `<g style="animation:f ${(4 + r() * 3).toFixed(1)}s ease-in-out ${(-r() * 5).toFixed(1)}s infinite">` +
-      `<circle cx="${px}" cy="${py}" r="16" fill="${col}" opacity=".16"/><circle cx="${px}" cy="${py}" r="7" fill="${col}"/><circle cx="${px}" cy="${py}" r="2.6" fill="#fff" opacity=".9"/>` +
-      T(px, +py + 32, 't', x.name, 'text-anchor="middle" font-size="12" font-weight="500"') + '</g>';
-  });
-  const lang = {};
-  d.repositories.nodes.forEach(nd => nd.languages.edges.forEach(e => {
-    const q = lang[e.node.name] || (lang[e.node.name] = { s: 0, c: e.node.color });
-    q.s += e.size;
-  }));
-  const tot = Object.values(lang).reduce((s, v) => s + v.s, 0) || 1;
-  const parts = [`${c.toLocaleString('en-US')} commits`, `${d.repositories.totalCount} repositories`];
-  if (k) parts.push(`${k.All} solved`);
-  o += T(cx, 384, 'b', parts.join(' · '), 'text-anchor="middle" font-size="14" font-weight="600"');
-  const L = Object.entries(lang).sort((a, b) => b[1].s - a[1].s).slice(0, 4), x0 = (W - L.length * 108) / 2;
-  L.forEach(([nm, v], i) => {
-    const x = x0 + i * 108;
-    o += `<circle cx="${x + 4}" cy="412" r="4" fill="${COL(v.c)}"/><text class="t" x="${x + 14}" y="416" font-size="11" font-weight="600">${E(nm.slice(0, 11))} <tspan class="m" font-weight="400">${Math.round(v.s / tot * 100)}%</tspan></text>`;
-  });
-  return svg(W, H, o, style, SANS);
-}
-
 
 // Compact Lo-fi bento patch grid. Cards and GitHub marks link to their repositories.
 function bento(u,data,q){
@@ -266,6 +225,7 @@ export default async req => {
     try{return await liveImage(q,await liveStore())}
     catch{return new Response('Card storage unavailable',{status:503})}
   }
+  if (card === 'galaxy') return new Response('The Galaxy card has been retired. Open Bento Studio instead: /bento.html', {status:410,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=300'}});
   if (card === 'atlas' || card === 'data' || card === 'bento') return atlas(q);
   const x = /^[0-9a-f]{3,6}$/i.test(ac) ? '#' + ac : '';
   const style = th == 'dark' ? css(P.dark, x) : th == 'light' ? css(P.light, x)
