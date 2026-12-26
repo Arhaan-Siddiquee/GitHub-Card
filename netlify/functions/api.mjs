@@ -99,7 +99,7 @@ function profile(u, c, k, g, style) {
 
 // Compact Lo-fi bento patch grid. Cards and GitHub marks link to their repositories.
 function bento(u,data,q){
-const projects=data.projects||[],safe=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clip=(s,n)=>[...String(s||'')].slice(0,n).join(''),wrapText=(s,n)=>{const a=String(s||'').trim().split(/\\s+/),r=[];let l='';for(const w of a){if(l&&l.length+w.length+1>n){r.push(l);l=w}else l+=(l?' ':'')+w}if(l)r.push(l);return r};
+const projects=data.projects||[],safe=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clip=(s,n)=>[...String(s||'')].slice(0,n).join(''),wrapText=(s,n)=>{const a=String(s||'').trim().split(/\s+/),r=[];let l='';for(const w of a){if(l&&l.length+w.length+1>n){r.push(l);l=w}else l+=(l?' ':'')+w}if(l)r.push(l);return r};
 const overrides=q.getAll('item').slice(0,100).map(v=>{try{const [repo,label,description,x,y]=JSON.parse(v);return{repo,label,description,x:Number(x)||0,y:Number(y)||0}}catch{return null}}).filter(Boolean);
 const selected=overrides.length?overrides.map(v=>{const p=projects.find(x=>x.name===v.repo);return p?{...p,label:v.label||p.name,description:v.description||p.description,x:v.x,y:v.y}:null}).filter(Boolean):projects.slice(0,12).map((p,i)=>({...p,label:p.name,x:i%3,y:Math.floor(i/3)}));
 const tile=q.get('tile');
@@ -147,9 +147,9 @@ async function loadPublic(u) {
   const sums=years.length?await gh(`query($u:String!){user(login:$u){${years.join(' ')}}}`,{u}).catch(()=>null):null
   const rawIntro=user.repository?.object?.text||'';
   const intro=rawIntro
-    .replace(/<a\\b[^>]*>\\s*<img\\b(?=[^>]*(?:orbit|galaxy))[^>]*>\\s*<\\/a>/gi,'')
-    .replace(/<br\\s+clear=["']both["']\\s*\\/?>/gi,'')
-    .split(/^\\s*(?:-{3,}|\\*{3,})\\s*$/m)[0].trim();
+    .replace(/<a\b[^>]*>\s*<img\b(?=[^>]*(?:orbit|galaxy))[^>]*>\s*<\/a>/gi,'')
+    .replace(/<br\s+clear=["']both["']\s*\/?>/gi,'')
+    .split(/^\s*(?:-{3,}|\*{3,})\s*$/m)[0].trim();
   return {
     name:user.name,bio:user.bio,langs,count:user.repositories.totalCount,
     intro,
